@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "Minnesota Car Free Living"
+type: software
+authors:
+  - given-names: Vincent
+    family-names: Rupp

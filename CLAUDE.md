@@ -1,0 +1,156 @@
+# CLAUDE.md: Minnesota Car Free Living
+
+Orientation for Claude Code. Read this at the start of every session. It is short on purpose; the full
+reasoning lives in `docs/plan/PROJECT_PLAN.md` (the living plan). When the two disagree, the plan wins,
+and you should point out the mismatch to Vincent so this file can be fixed.
+
+Orientation version: 0.2 (2026-11-25), written against plan v0.2.
+
+## 1. What this project is
+
+**Question:** What is the most car-free-livable address in Minneapolis, the Twin Cities, and Minnesota?
+Answered with an open, reproducible method that any other US state can rerun by changing a config file.
+
+- "Walkability" here means **car-free livability**: reaching food, health care, school, work, transit,
+  recreation and civic life on foot, by transit, or by wheelchair, safely, in every season (winter included).
+- Unit of analysis: every residential address in Minnesota. Results also roll up to blocks, neighborhoods, cities.
+- Owner: **Vincent** (GitHub `vjrupp49`). Solo passion project and **portfolio piece**: a clean, explainable,
+  reproducible repo matters as much as the ranking itself.
+- Pace: about 8 to 10 hours a week, ~40 weeks, no deadline. Prefer small, finishable steps.
+- Budget: **near zero**. Free and open-source tools only. No paid APIs, no paid data, no paid hosting.
+
+Planning, research memos and reviews happen in Vincent's Claude planning project. Building happens here,
+in Claude Code. If a task needs a research decision that is not in the plan, stop and ask instead of inventing one.
+
+## 2. Current phase
+
+> Update this block at every phase gate.
+
+- **Phase 0: Foundations.** **WP0.6** (project folder and repo skeleton) is **done** (2026-11-26).
+- Next in Claude Code: WP0.3 (OSM completeness analysis, Minneapolis vs city sidewalk layers), then
+  WP1.1 (environment, CI, manifest, push to GitHub).
+- MVP target (Phase 1): Minneapolis only, 4 domains, 1 persona, a rough top-10 by about week 10.
+
+## 3. Key decisions (do not re-argue without Vincent)
+
+| Decision | Status |
+| --- | --- |
+| Name "Minnesota Car Free Living"; public repo `vjrupp49/minnesota-car-free-living` | Decided |
+| Audience is a portfolio: clear story, polish, reproducibility over peer-review depth | Decided |
+| Near-zero budget: GitHub Pages + PMTiles, no Mapbox or paid APIs | Decided |
+| Solo, 8 to 10 hrs/week, about 40 weeks | Decided |
+| Walkability = car-free livability (walk, transit, rolling) | Proposed |
+| National-first data (OSM, Overture, Census, GTFS) with Minnesota sources as optional upgrades | Proposed |
+| Scoring method is chosen and pre-registered **before** anyone looks at the rankings | Proposed |
+
+"Proposed" means build as if it holds, but do not make it harder to change.
+
+## 4. Repository layout
+
+Create and keep this layout (plan section 10). Do not add top-level folders without asking.
+
+```
+minnesota-car-free-living/
+  README.md                 # opens with the headline answer + map image, then 60-second method, how to run
+  CLAUDE.md                 # this file
+  docs/
+    plan/PROJECT_PLAN.md    # living plan, exported from the planning project; never edit its meaning here
+    decisions/              # ADRs: 0001-short-title.md, one per decision
+    research/               # one memo per research sprint
+    indicators/             # one indicator card per indicator (template in the plan, section 4)
+    method/                 # the published methodology, written for non-experts
+  config/
+    states/MN.yaml          # all state-specific sources, scenarios, overrides
+    personas.yaml           # weighting profiles
+  data/
+    manifest.yaml           # every source: URL, release/date, checksum, license, fetch script
+    raw/ interim/ processed/  # git-ignored, rebuilt by the pipeline
+  pipeline/                 # ingest, normalize, network, access, score, aggregate, export
+  tests/                    # unit tests + a tiny test-region fixture
+  web/                      # map and question pages (static site)
+  notebooks/                # exploration only; never a pipeline step
+  .github/                  # CI, issue templates
+  CITATION.cff  LICENSE  DATA_LICENSE.md  CONTRIBUTING.md  CHANGELOG.md
+```
+
+Pipeline stages, in order: ingest, normalize, build networks (walk, wheelchair, winter), classify
+destinations, compute access, score per persona, aggregate, export tiles and tables, website.
+
+## 5. Conventions
+
+### Reproducibility (the top rule)
+- Every published number must regenerate from a clean clone with one command (target: `make all STATE=MN`).
+- Every source is fetched **by a script**, never by hand. Pin it by URL plus release ID or date, record a
+  SHA-256 checksum, and add an entry to `data/manifest.yaml` before using it.
+- Never edit raw files. Transformations live in `pipeline/` and write to `interim/` or `processed/`.
+- Large data never goes in git. `data/raw`, `data/interim`, `data/processed` are in `.gitignore`.
+- Nothing state-specific is hard-coded in `pipeline/`. It goes in `config/states/<ST>.yaml`.
+  Minnesota is the first config, not a special case.
+- Notebooks may explore, but any result that matters gets moved into `pipeline/` with a test.
+- Set random seeds; record tool versions in the lockfile.
+
+### Data provenance and licenses
+Each `data/manifest.yaml` entry has: `id`, `name`, `publisher`, `url`, `release` or `retrieved` date,
+`sha256`, `license`, `license_url`, `attribution`, `fetch_script`, `notes`.
+
+License rules from the plan (check before using any new source):
+- OpenStreetMap is **ODbL**: databases derived from it stay ODbL. Joining OSM with Overture places may make the
+  joined output ODbL too. Flag it, do not decide it alone.
+- Overture: places are CDLA-Permissive-2.0 or Apache 2.0 by source; transportation and buildings are ODbL.
+- UMN Access Across America is **CC BY-NC 4.0**: validation only, never redistributed in `data/` or the site.
+- Walk Score is proprietary: benchmark only, within its API terms. **Never scrape it.**
+- MnDOT MnCMAT2 is restricted to safety professionals; do not try to access it.
+- The MN Geospatial Commons moved from gisdata.mn.gov to gis.data.mn.gov; old URLs may redirect or break.
+  Use the new URLs and record them.
+- If a license is unclear, mark the source `license: UNVERIFIED` in the manifest and tell Vincent.
+
+Planned project licenses: code MIT or Apache 2.0 (ask Vincent which before creating `LICENSE`);
+data ODbL where OSM-derived, otherwise CC BY 4.0, explained in `DATA_LICENSE.md`.
+
+### Free-only stack (proposed, to confirm in spikes)
+Python, DuckDB, GeoParquet, GeoPandas; OSMnx or pyrosm, Pandana; r5py (Conveyal R5) for transit; H3;
+Snakemake or Make; `pyproject.toml` with a lockfile (uv suggested); GitHub Actions on a tiny test region;
+MapLibre GL JS + PMTiles (Protomaps basemap) on GitHub Pages; Observable Framework or SvelteKit for pages.
+Do not add a dependency that needs a paid account, an API key with a cost, or a non-open license.
+Adding any new dependency: say why in the commit message.
+
+### Plan, decisions and research docs
+- `docs/plan/PROJECT_PLAN.md` is a copy of the living plan, which Vincent edits in his planning project.
+  Do not rewrite its content here. If code work shows the plan is wrong, write a note in
+  `docs/research/` or propose an ADR, and tell Vincent so the plan can be updated there and re-exported.
+- Any choice that closes off alternatives gets an ADR in `docs/decisions/NNNN-short-title.md` with:
+  Status (Proposed, Accepted, Superseded), Date, Context, Decision, Consequences, Alternatives considered.
+  Number sequentially. ADR-0001 records the decisions table in section 3 above.
+- Research memos: `docs/research/YYYY-MM-DD-topic.md`: question, sources (with links and access dates),
+  findings, decision needed.
+- Indicator cards: `docs/indicators/<domain-letter>-<slug>.md`, following the plan's template.
+- Update `CHANGELOG.md` for anything a reader of the repo would notice.
+
+### Code and Git
+- Small commits with clear messages. Work on a branch for anything bigger than a small fix.
+- Tests for every pipeline step, runnable on the tiny test region in under a few minutes.
+- Explain choices in plain language: Vincent is learning as he builds, and the repo is a portfolio.
+- Never commit secrets, tokens, `.env` files, or large data.
+
+## 6. Working with Vincent
+
+- **Ask before:** connecting to or pushing to GitHub, creating a public repo, deleting files, installing
+  system-level software, downloading anything larger than about 1 GB, choosing a license, or settling a
+  Proposed decision.
+- Fine without asking: creating folders and files inside the project, running tests, local git commits.
+- When a step needs Vincent to do something by hand (install a tool, sign in, approve), say so plainly
+  with the exact command or click path.
+- End each session with a short summary: what changed, what is next, anything to bring back to the planning project.
+
+## 7. Machine notes (Vincent's computer: Windows)
+
+- Project folder: `C:\Users\vjrup\OneDrive\Desktop\Project\Minnesota Walkability\minnesota-car-free-living`
+- The Desktop is synced by **OneDrive**. Large or fast-changing data can slow OneDrive and fill its quota,
+  and OneDrive can lock files during sync. Keep the big data cache **outside** OneDrive at
+  `C:\Users\vjrup\mcfl-data` and point the pipeline at it through a config setting
+  (for example `data_root` in a git-ignored `config/local.yaml`). The `data/` folders in the repo
+  stay small or empty.
+- Use forward slashes or `pathlib` in code so it runs on Windows, macOS and Linux (CI is Linux).
+- Line endings: add a `.gitattributes` with `* text=auto eol=lf`.
+- Some geospatial packages are easier to install with conda or in WSL on Windows. If a native install fails,
+  explain the options to Vincent instead of fighting it.

@@ -1,0 +1,16 @@
+# Data manifest: every source the pipeline uses. Add the entry BEFORE using the source.
+#
+# Fields for each entry:
+#   id            short unique identifier
+#   name          human-readable name
+#   publisher     who publishes it
+#   url           exact download or API URL
+#   release       release ID or date; use "retrieved: YYYY-MM-DD" instead if the source has no releases
+#   sha256        checksum of the downloaded file
+#   license       license name, or UNVERIFIED if unclear
+#   license_url   link to the license terms
+#   attribution   required attribution text
+#   fetch_script  repo path of the script that downloads it (never fetch by hand)
+#   notes         anything else worth knowing
+
+sources: []

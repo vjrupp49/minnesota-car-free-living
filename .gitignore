@@ -1,0 +1,22 @@
+# Data is rebuilt by the pipeline. The "*" form keeps the .gitkeep placeholders tracked.
+data/raw/*
+data/interim/*
+data/processed/*
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
+# Local settings and secrets
+config/local.yaml
+.env
+
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Large outputs and OS clutter
+*.pmtiles
+Thumbs.db
+.DS_Store
+desktop.ini

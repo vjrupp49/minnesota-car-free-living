@@ -1,0 +1,19 @@
+# Minnesota: the first state config, not a special case.
+# Everything state-specific belongs here, never hard-coded in pipeline/.
+# Replace each TODO as the source is researched and added to data/manifest.yaml.
+
+state: MN
+
+boundary: TODO          # state boundary source
+osm_extract: TODO       # OpenStreetMap extract
+gtfs_feeds: TODO        # transit agency feeds
+address_sources: TODO   # residential address points (national fallback plus state upgrades)
+parcel_sources: TODO    # parcel land use
+sidewalk_layers: TODO   # city and county sidewalk layers
+
+local_overrides:
+  skyways: TODO         # indoor links and their hours
+
+season_scenarios:
+  summer: TODO
+  winter: TODO

@@ -1,0 +1,25 @@
+# Each persona is a weighting profile over the same indicators.
+# Weights stay TODO until the scoring method is chosen and pre-registered.
+
+personas:
+  car_free_adult:
+    name: Car-free adult
+    weights: TODO
+  family_with_kids:
+    name: Family with kids
+    weights: TODO
+  older_adult:
+    name: Older adult
+    weights: TODO
+  wheelchair_user:
+    name: Wheelchair user
+    weights: TODO
+  shift_worker:
+    name: Shift worker
+    weights: TODO
+  student:
+    name: Student
+    weights: TODO
+  remote_worker:
+    name: Remote worker
+    weights: TODO
