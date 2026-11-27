@@ -5,3 +5,4 @@ type: software
 authors:
   - given-names: Vincent
     family-names: Rupp
+license: MIT

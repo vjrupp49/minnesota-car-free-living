@@ -29,4 +29,4 @@
 | `web/` | The map and question pages |
 | `notebooks/` | Exploration only |
 
-A code license has not been chosen yet. Planned data licensing is in [DATA_LICENSE.md](DATA_LICENSE.md).
+Code is licensed under [MIT](LICENSE). Planned data licensing is in [DATA_LICENSE.md](DATA_LICENSE.md).
