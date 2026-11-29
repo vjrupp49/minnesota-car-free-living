@@ -27,8 +27,10 @@ in Claude Code. If a task needs a research decision that is not in the plan, sto
 > Update this block at every phase gate.
 
 - **Phase 0: Foundations.** **WP0.6** (project folder and repo skeleton) is **done** (2026-11-26).
-- Next in Claude Code: WP0.3 (OSM completeness analysis, Minneapolis vs city sidewalk layers), then
-  WP1.1 (environment, CI, manifest, push to GitHub).
+- **WP1.1** (environment, CI, manifest, push to GitHub) is **done** (2026-11-29).
+- Next in Claude Code: WP0.3 (OSM completeness analysis, Minneapolis vs city sidewalk layers).
+  Its measure is not yet approved; grade A is 90% (ADR-0003). The tiny test region for CI is not
+  chosen yet.
 - MVP target (Phase 1): Minneapolis only, 4 domains, 1 persona, a rough top-10 by about week 10.
 
 ## 3. Key decisions (do not re-argue without Vincent)
@@ -104,8 +106,8 @@ License rules from the plan (check before using any new source):
   Use the new URLs and record them.
 - If a license is unclear, mark the source `license: UNVERIFIED` in the manifest and tell Vincent.
 
-Planned project licenses: code MIT or Apache 2.0 (ask Vincent which before creating `LICENSE`);
-data ODbL where OSM-derived, otherwise CC BY 4.0, explained in `DATA_LICENSE.md`.
+Project licenses: code is MIT (ADR-0002). Planned for data:
+ODbL where OSM-derived, otherwise CC BY 4.0, explained in `DATA_LICENSE.md`.
 
 ### Free-only stack (proposed, to confirm in spikes)
 Python, DuckDB, GeoParquet, GeoPandas; OSMnx or pyrosm, Pandana; r5py (Conveyal R5) for transit; H3;
@@ -150,6 +152,11 @@ Adding any new dependency: say why in the commit message.
   `C:\Users\vjrup\mcfl-data` and point the pipeline at it through a config setting
   (for example `data_root` in a git-ignored `config/local.yaml`). The `data/` folders in the repo
   stay small or empty.
+- Commit as `vjrupp49@gmail.com` and push with the GitHub account `vjrupp49`. Do not use any other
+  email or account. This repo sets it locally; check `git config user.email` in a new clone.
+- Inside the Claude desktop app, Windows redirects writes under `AppData`, which breaks uv's Python
+  install. There, set `UV_PYTHON_INSTALL_DIR` and `UV_CACHE_DIR` to folders under
+  `C:/Users/vjrup/.uv-claude` and `UV_LINK_MODE=copy`. A normal terminal should not need this.
 - Use forward slashes or `pathlib` in code so it runs on Windows, macOS and Linux (CI is Linux).
 - Line endings: add a `.gitattributes` with `* text=auto eol=lf`.
 - Some geospatial packages are easier to install with conda or in WSL on Windows. If a native install fails,
