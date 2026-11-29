@@ -13,4 +13,57 @@
 #   fetch_script  repo path of the script that downloads it (never fetch by hand)
 #   notes         anything else worth knowing
 
-sources: []
+sources:
+- id: census-tiger-places-mn
+  name: TIGER/Line Shapefile 2025, Places, Minnesota
+  publisher: U.S. Census Bureau
+  url: https://www2.census.gov/geo/tiger/TIGER2025/PLACE/tl_2025_27_place.zip
+  release: TIGER/Line 2025
+  retrieved: '2026-11-29'
+  sha256: 60d7e34ecbf7bf225b4b29d908acddcd6a9e05c39ae505cdb83791e3dfd81873
+  license: Public domain (U.S. Government work)
+  license_url: https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2021/TGRSHP2021_TechDoc_Ch1.pdf
+  attribution: U.S. Census Bureau
+  fetch_script: pipeline/ingest/fetch.py
+  notes: Used for the city boundary. The license link is the 2021 technical documentation; the Bureau
+    asks to be cited. Boundaries are statistical, not legal descriptions.
+- id: geofabrik-minnesota-osm
+  name: OpenStreetMap extract, Minnesota, 2026-11-01
+  publisher: Geofabrik GmbH, from OpenStreetMap contributors
+  url: https://download.geofabrik.de/north-america/us/minnesota/minnesota-261101.osm.pbf
+  release: minnesota-261101
+  retrieved: '2026-11-29'
+  sha256: 3387cd9070eb1117a23e310b5e1441e1c023e40a3f61659667a6245214b4f425
+  license: ODbL-1.0
+  license_url: https://opendatacommons.org/licenses/odbl/1-0/
+  attribution: © OpenStreetMap contributors
+  fetch_script: pipeline/ingest/fetch.py
+  notes: Publisher MD5 checked at download. How long Geofabrik keeps dated files is not verified;
+    keep the local copy.
+- id: minneapolis-street-centerline
+  name: 'PW_Street_Centerline: street centerlines with sidewalk counts'
+  publisher: City of Minneapolis, Public Works
+  url: https://services.arcgis.com/afSMGVsC7QlRK1kZ/ArcGIS/rest/services/PW_Street_Centerline/FeatureServer/0
+  retrieved: '2026-11-29'
+  sha256: cab9311157710b7c3517aea8e8fe9eaf621e0e7ecd887eeb998f54f29c8649fa
+  license: CC0-1.0
+  license_url: https://creativecommons.org/publicdomain/zero/1.0/
+  attribution: City of Minneapolis open data
+  fetch_script: pipeline/ingest/fetch.py
+  notes: 'License from the ArcGIS item ec28f7083c9346bf8a9fe44f8546c055, which also disclaims accuracy
+    and liability. The layer changes in place: layer data last edit 2026-11-20. 13021 features, all
+    rows. The NUM_WALKS field has no published definition.'
+- id: minneapolis-sidewalk-edges
+  name: 'PW_Planimetric_Lines: public and boulevard sidewalk edges'
+  publisher: City of Minneapolis, Public Works
+  url: https://services.arcgis.com/afSMGVsC7QlRK1kZ/ArcGIS/rest/services/PW_Planimetric_Lines/FeatureServer/0
+  retrieved: '2026-11-29'
+  sha256: 676db1f90511ce5a3305f85121910b66d22f9802dd8fae1ea83653409306114d
+  license: CC0-1.0
+  license_url: https://creativecommons.org/publicdomain/zero/1.0/
+  attribution: City of Minneapolis open data
+  fetch_script: pipeline/ingest/fetch.py
+  notes: 'License from the ArcGIS item a35dcee707854e5194fa86056a0a665a, which also disclaims accuracy
+    and liability. The layer changes in place: layer data last edit 2026-08-19. 321506 features, filter:
+    SYMBOL_NAME IN (''SWLK_EDGE'',''BLVD_WALK_EDGE''). Feature source dates are much older than the
+    layer edit date (see the research memo).'

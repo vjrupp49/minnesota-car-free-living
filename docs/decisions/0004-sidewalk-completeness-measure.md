@@ -1,0 +1,61 @@
+# ADR-0004: How OSM sidewalk completeness is measured
+
+- **Status:** Accepted
+- **Date:** 2026-11-29
+
+## Context
+The plan asks how complete OpenStreetMap (OSM) sidewalk mapping is compared with city sidewalk layers
+(section 5) but does not define "complete". Minneapolis publishes two relevant layers, and neither is
+a set of sidewalk centerlines:
+
+- street centerlines with a sidewalk count per segment (0, 1 or 2; the field is not documented);
+- sidewalk edge lines traced from aerial photos; about three quarters of the records used have
+  source dates from 1989 to 1991.
+
+The project owner approved the approach below on 2026-11-29.
+
+## Decision
+**Headline: street sides.** Of the sidewalk sides the city records, the share OSM shows:
+`sum(min(OSM sides, city sides) × length) / sum(city sides × length)`.
+
+- Check both sides about every 10 m, skipping 15 m at each end of a segment.
+- Look up to 25 m to each side; also report 20 and 30 m.
+- A side counts if at least half of its checks find a sidewalk.
+- Leave out interstates, ramps, nonexistent roads and blank counts, and report how many.
+- Also report exact agreement, streets where OSM shows more sides, partial gaps, results by road
+  owner, and a map-ready table by segment.
+
+**Cross-check: edge matching.** The share of the length of public and boulevard sidewalk edges that has
+an OSM sidewalk within 5 m; also report 3 and 8 m.
+
+**What counts as an OSM sidewalk**, at three levels:
+1. (headline) separately drawn ways tagged `footway=sidewalk`;
+2. level 1 plus `sidewalk=*` tags on streets;
+3. level 1 plus nearby `highway=footway` ways that have no `footway` tag.
+
+Grade A (ADR-0003) is applied to the headline number only.
+
+The settings live in `config/sidewalk_completeness.yaml`.
+
+### Implementation choices made while building
+These were not part of the approval, so the owner may want to change them:
+- At level 2, a street's tags are read from OSM streets within 15 m of a check and within 30° of the
+  city segment's direction. `sidewalk=yes` names no side, so it can establish one side only.
+  `sidewalk=separate` adds nothing, because the drawn sidewalk is already counted at level 1.
+- Level 3 does not include the street tags of level 2.
+- A segment of 30 m or less gets a single check at its middle.
+- A segment is in the city if its midpoint is inside the boundary or within 30 m of it.
+- Streets with a partial sidewalk gap are included in the headline and also reported on their own.
+
+## Consequences
+- The headline measures sides present, not sidewalk length, width, condition, crossings or
+  accessibility.
+- It rests on a city field with no published definition.
+- It needs a city layer with a per-street sidewalk count. A city that publishes only geometry can use
+  the edge or line cross-check, whose numbers are not comparable with the headline.
+- Still open: whether exactly 90% earns grade A, and any other grades.
+
+## Alternatives considered
+- **Edge matching as the headline:** older reference data, two edges per sidewalk, and sensitive to the
+  match distance. Kept as the cross-check.
+- **Length ratio by grid cell:** extra paths in one place can hide missing sidewalks in another.

@@ -1,15 +1,64 @@
 # Minnesota: the first state config, not a special case.
 # Everything state-specific belongs here, never hard-coded in pipeline/.
 # Replace each TODO as the source is researched and added to data/manifest.yaml.
+#
+# Each source with an "id" is downloaded by pipeline/ingest/fetch.py to <data_root>/raw/<id>/<file>
+# and has a matching entry in data/manifest.yaml.
 
 state: MN
 
-boundary: TODO          # state boundary source
-osm_extract: TODO       # OpenStreetMap extract
+boundary:             # Census places: the same file layout exists for every state
+  id: census-tiger-places-mn
+  kind: file
+  url: https://www2.census.gov/geo/tiger/TIGER2025/PLACE/tl_2025_27_place.zip
+  file: tl_2025_27_place.zip
+
+osm_extract:          # a dated snapshot, not "latest", so reruns read the same data
+  id: geofabrik-minnesota-osm
+  kind: file
+  url: https://download.geofabrik.de/north-america/us/minnesota/minnesota-261101.osm.pbf
+  md5_url: https://download.geofabrik.de/north-america/us/minnesota/minnesota-261101.osm.pbf.md5
+  file: minnesota-261101.osm.pbf
+
 gtfs_feeds: TODO        # transit agency feeds
 address_sources: TODO   # residential address points (national fallback plus state upgrades)
 parcel_sources: TODO    # parcel land use
-sidewalk_layers: TODO   # city and county sidewalk layers
+
+sidewalk_layers:        # city and county sidewalk layers, one block per area
+  minneapolis:
+    boundary_match:     # which record in the boundary file is this area
+      GEOID: "2743000"
+    projected_crs: EPSG:32615   # UTM zone 15N, so distances are in metres
+    attribution: "© OpenStreetMap contributors; City of Minneapolis open data (CC0)"
+
+    street_inventory:   # street centerlines with a sidewalk count per segment
+      id: minneapolis-street-centerline
+      kind: arcgis_layer
+      url: https://services.arcgis.com/afSMGVsC7QlRK1kZ/ArcGIS/rest/services/PW_Street_Centerline/FeatureServer/0
+      where: "1=1"
+      out_fields: [OBJECTID, NUM_WALKS, IS_WALK_GAP, PARTIAL_WALK_GAP, SYMBOL_NAME, JURISDICTION, FUNC_CLASS, STREET_O_NAME]
+      file: features.geojsonl
+      fields:
+        id: OBJECTID
+        name: STREET_O_NAME
+        sidewalk_count: NUM_WALKS      # the city does not document this field
+        partial_gap: PARTIAL_WALK_GAP
+        street_type: SYMBOL_NAME
+        owner: JURISDICTION
+      partial_gap_value: "Y"
+      excluded_street_types:           # not streets a person is expected to walk along, or not real
+        interstate: [ROAD_INTST]
+        ramp: [RAMP_CNTY, RAMP_INTST, RAMP_STATE]
+        nonexistent: [ROAD_NONEX]
+
+    sidewalk_edges:     # edge lines traced from aerial photos; public and boulevard walks only
+      id: minneapolis-sidewalk-edges
+      kind: arcgis_layer
+      url: https://services.arcgis.com/afSMGVsC7QlRK1kZ/ArcGIS/rest/services/PW_Planimetric_Lines/FeatureServer/0
+      where: "SYMBOL_NAME IN ('SWLK_EDGE','BLVD_WALK_EDGE')"
+      type_field: SYMBOL_NAME
+      out_fields: [OBJECTID, SYMBOL_NAME, SOURCE, SOURCE_DATE, PLAN_LN_REVD]
+      file: features.geojsonl
 
 local_overrides:
   skyways: TODO         # indoor links and their hours

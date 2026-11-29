@@ -1,0 +1,23 @@
+# Method settings for the sidewalk completeness analysis (ADR-0004). Not state-specific.
+# All distances are in metres.
+
+street_sides:
+  sample_spacing_m: 10     # check both sides about this often
+  end_trim_m: 15           # skip this much at each end of a segment (intersections)
+  reach_m: 25              # how far to look on each side
+  reach_sensitivity_m: [20, 25, 30]
+  min_side_share: 0.5      # a side counts if at least this share of checks find a sidewalk
+  boundary_tolerance_m: 30 # keep boundary streets whose midpoint sits just outside the area
+
+# How OSM street ways are matched to a city segment, to read their sidewalk=* tags (level 2).
+tag_match:
+  max_distance_m: 15
+  max_angle_deg: 30
+
+edge_match:
+  distance_m: 5
+  distance_sensitivity_m: [3, 5, 8]
+  piece_length_m: 2        # edges are cut into pieces this long before matching
+
+# Grade A: ADR-0003. The ADR does not say whether exactly 90 earns it.
+grade_a_threshold_pct: 90
