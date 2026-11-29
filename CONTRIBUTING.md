@@ -1,8 +1,20 @@
 # Contributing
 
 ## How to run
-There is no pipeline yet. The environment and CI arrive in WP1.1. The target is a one-command rebuild:
-`make all STATE=MN`.
+Install [uv](https://docs.astral.sh/uv/), then from the repository root:
+
+```
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m pipeline.manifest
+uv run pytest
+```
+
+uv installs the Python version in `.python-version` and the exact packages in `uv.lock`. CI runs the
+same checks on Linux.
+
+There is no data pipeline yet. The target is a one-command rebuild: `make all STATE=MN`.
 
 To set up local settings, copy `config/local.yaml.example` to `config/local.yaml` and point `data_root`
 at a folder outside any cloud-synced directory.

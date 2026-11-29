@@ -1,5 +1,7 @@
 # Minnesota Car Free Living
 
+[![CI](https://github.com/vjrupp49/minnesota-car-free-living/actions/workflows/ci.yml/badge.svg)](https://github.com/vjrupp49/minnesota-car-free-living/actions/workflows/ci.yml)
+
 **What is the most car-free-livable address in Minneapolis, the Twin Cities, and Minnesota?**
 
 **Status:** Phase 0: planning and setup. There are no results yet.
@@ -12,6 +14,10 @@
   by changing a config file.
 - **Winter-aware.** A place that works in July may not work in February, so winter (including skyways and
   snow clearing) is its own scenario.
+
+## How to run
+There are no scores to rebuild yet. To set up and test the project, see
+[CONTRIBUTING.md](CONTRIBUTING.md#how-to-run).
 
 ## How this repo is organized
 
