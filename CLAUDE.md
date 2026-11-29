@@ -28,9 +28,10 @@ in Claude Code. If a task needs a research decision that is not in the plan, sto
 
 - **Phase 0: Foundations.** **WP0.6** (project folder and repo skeleton) is **done** (2026-11-26).
 - **WP1.1** (environment, CI, manifest, push to GitHub) is **done** (2026-11-29).
-- Next in Claude Code: WP0.3 (OSM completeness analysis, Minneapolis vs city sidewalk layers).
-  Its measure is not yet approved; grade A is 90% (ADR-0003). The tiny test region for CI is not
-  chosen yet.
+- **WP0.3** (OSM completeness, Minneapolis vs city sidewalk layers): analysis **done** (2026-11-29);
+  measure in ADR-0004, results in `docs/research/2026-11-29-osm-sidewalk-completeness.md`, open
+  questions awaiting review. The tiny test region for CI is not chosen yet (WP0.3's tests use a
+  made-up neighbourhood).
 - MVP target (Phase 1): Minneapolis only, 4 domains, 1 persona, a rough top-10 by about week 10.
 
 ## 3. Key decisions (do not re-argue without Vincent)

@@ -14,10 +14,20 @@ uv run pytest
 uv installs the Python version in `.python-version` and the exact packages in `uv.lock`. CI runs the
 same checks on Linux.
 
-There is no data pipeline yet. The target is a one-command rebuild: `make all STATE=MN`.
-
 To set up local settings, copy `config/local.yaml.example` to `config/local.yaml` and point `data_root`
 at a folder outside any cloud-synced directory.
+
+The only analysis so far is sidewalk completeness (WP0.3). The first command downloads about 0.4 GB to
+`data_root`; the second writes its results to `data_root/processed/sidewalk_completeness/`:
+
+```
+uv run python -m pipeline.ingest.fetch --state MN
+uv run python -m pipeline.sidewalks.completeness --state MN --area minneapolis
+```
+
+A rerun of the first command on a new machine reports a checksum mismatch if a publisher has changed
+its data since the date in `data/manifest.yaml`. The city layers change in place, so this is expected
+over time. The target is a one-command rebuild: `make all STATE=MN`.
 
 ## Reproducibility (the top rule)
 - Every published number must regenerate from a clean clone with one command.
