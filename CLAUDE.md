@@ -4,7 +4,9 @@ Orientation for Claude Code. Read this at the start of every session. It is shor
 reasoning lives in `docs/plan/PROJECT_PLAN.md` (the living plan). When the two disagree, the plan wins,
 and you should point out the mismatch to Vincent so this file can be fixed.
 
-Orientation version: 0.2 (2026-11-25), written against plan v0.2.
+Orientation version: 0.2 (2026-11-25), written against plan v0.2 and compared with plan v0.3 on
+2026-11-30. Differences found then are not yet reconciled, including the WP0.3 status and the WP0.6
+date in section 2.
 
 ## 1. What this project is
 

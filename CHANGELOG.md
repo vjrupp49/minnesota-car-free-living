@@ -29,3 +29,8 @@ Changes a reader of this repository would notice.
   footways and shared paths count as walkable is decided in WP1.2 after a small sample check.
 - 2026-11-29: The Python environment can live outside the project through a `.venv` redirect file,
   to keep it out of cloud-synced folders (see CONTRIBUTING.md).
+- 2026-11-30: The living plan is now v0.3 (it replaces v0.2), copied unchanged from the planning
+  project's export. It adds the Minneapolis result with its reporting notes and limits, St. Paul and
+  Ramsey County as candidate sidewalk sources, and new decision log entries and open questions. Some
+  of its statements do not yet match the repository's records and are to be reconciled in the
+  planning project.
