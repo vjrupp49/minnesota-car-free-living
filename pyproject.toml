@@ -22,6 +22,9 @@ dev = [
 [tool.uv]
 # The pipeline runs from the repository; it is not built or installed as a package.
 package = false
+# Lets `.venv` be a one-line file pointing at an environment outside the project (CONTRIBUTING.md).
+# uv calls this experimental; naming it here only silences the warning it prints on every command.
+preview-features = ["venv-redirect-files"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

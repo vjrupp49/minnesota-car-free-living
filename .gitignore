@@ -11,7 +11,8 @@ config/local.yaml
 .env
 
 # Python
-.venv/
+# Either a folder or a redirect file pointing at an environment elsewhere (see CONTRIBUTING.md)
+.venv
 __pycache__/
 .ipynb_checkpoints/
 
