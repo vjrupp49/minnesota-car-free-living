@@ -333,13 +333,22 @@ def match_edges(edges, kinds, targets: dict, area, settings) -> dict:
 # --- putting it together -------------------------------------------------------------------------
 
 
-def grade(coverage_pct: float | None, threshold: float) -> str:
-    """Grade A per ADR-0003, which does not say what happens at exactly the threshold."""
+def grade(coverage_pct: float | None, a_threshold: float, b_threshold: float) -> str:
+    """Grade per ADR-0003: a value at a threshold earns that grade. Nothing is defined below B."""
     if coverage_pct is None:
         return "not measured"
-    if math.isclose(coverage_pct, threshold, rel_tol=0, abs_tol=1e-9):
-        return "undetermined: exactly at the threshold, which ADR-0003 does not settle"
-    return "A" if coverage_pct > threshold else "below A"
+
+    def reaches(threshold: float) -> bool:
+        # Allow for floating-point error, so a value that is exactly the threshold counts.
+        return coverage_pct >= threshold or math.isclose(
+            coverage_pct, threshold, rel_tol=0, abs_tol=1e-9
+        )
+
+    if reaches(a_threshold):
+        return "A"
+    if reaches(b_threshold):
+        return "B"
+    return "no grade defined"
 
 
 def analyse(area_config: dict, settings: dict, paths: dict):
@@ -450,12 +459,27 @@ def analyse(area_config: dict, settings: dict, paths: dict):
     )
 
     headline = overall["l1"]["coverage_pct"]
+    a_threshold = settings["grade_a_threshold_pct"]
+    b_threshold = settings["grade_b_threshold_pct"]
     results = {
+        # What the grade must be reported with travels in this block.
         "headline": {
-            "measure": "A (street sides), OSM level 1",
+            "measure": "A (street sides), OSM level 1 (ADR-0004, provisional)",
+            "side_rule": (
+                f"a side counts if at least {sides['min_side_share']:.0%} of its checks "
+                "find a sidewalk"
+            ),
             "coverage_pct": headline,
-            "grade": grade(headline, settings["grade_a_threshold_pct"]),
-            "grade_a_threshold_pct": settings["grade_a_threshold_pct"],
+            "grade": grade(headline, a_threshold, b_threshold),
+            "grade_a_threshold_pct": a_threshold,
+            "grade_b_threshold_pct": b_threshold,
+            "points_above_grade_a_threshold": (
+                None if headline is None else headline - a_threshold
+            ),
+            "coverage_pct_by_owner": {
+                name: levels["l1"]["coverage_pct"]
+                for name, levels in street_sides["by_owner"].items()
+            },
         },
         "street_sides": street_sides,
         "street_sides_agreement_tables": {

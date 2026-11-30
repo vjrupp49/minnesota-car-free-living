@@ -1,7 +1,20 @@
 # OSM sidewalk completeness in Minneapolis
 
 Work package: WP0.3. Measure: [ADR-0004](../decisions/0004-sidewalk-completeness-measure.md).
-Grade A threshold: [ADR-0003](../decisions/0003-sidewalk-completeness-grade-a.md).
+Grade thresholds: [ADR-0003](../decisions/0003-sidewalk-completeness-grade-a.md).
+
+## Accepted result
+**Minneapolis: 91.9%, grade A.** Accepted as the WP0.3 result on 2026-11-29. Quote it together with
+all four of these:
+
+- **Measure** ([ADR-0004](../decisions/0004-sidewalk-completeness-measure.md), provisional): the
+  share of the sidewalk sides the city records that OSM shows, counting only separately drawn
+  `footway=sidewalk` ways.
+- **50% rule:** a side counts if at least half of its checks, about every 10 m, find a sidewalk.
+- **Margin:** 1.9 points over the 90% bar. Requiring sidewalk at 90% of checks gives 89.7%, which is
+  not an A.
+- **Park Board gap:** streets owned by the Park Board score 43.7%, against 94.5% for city-owned
+  streets.
 
 ## Question
 How complete is OpenStreetMap (OSM) sidewalk mapping in Minneapolis compared with the city's own
@@ -39,11 +52,18 @@ identical checksum. The other three downloads were not repeated.
 
 ### Headline
 **OSM level 1 covers 91.9% of the sidewalk sides the city records** (2,818 of 3,065 side-km; a
-side-km is one kilometre of one side of a street). That is above the 90% threshold, so it is
-**grade A on this measure**. The grade means sides are present, matched by count. It says nothing
+side-km is one kilometre of one side of a street). That is 90% or more, so it is **grade A on the
+ADR-0004 measure**, in which a side counts if at least 50% of its checks find a sidewalk. It clears
+the 90% bar by 1.9 points. Coverage is uneven: Park Board streets score 43.7% and city-owned
+streets 94.5%. The grade means sides are present, matched by count. It says nothing
 about left or right, width, condition, gaps shorter than half a segment, crossings or accessibility.
 
-Read it with the caveats below: the margin is 1.9 points, and one setting can remove it.
+Read it with the caveats below: one setting can remove the margin.
+
+**Level 3 is a sensitivity figure only (95.6% overall).** It is not part of the headline and gets no
+grade; the same applies to every level 3 number below. It adds untagged `highway=footway` ways only.
+Cycleways and `highway=path` shared paths are not in it. Whether untagged footways and shared paths
+count as walkable is decided in WP1.2, after a small sample check.
 
 ### Street sides (measure A)
 12,522 segments (1,790 km of street).
@@ -52,7 +72,7 @@ Read it with the caveats below: the margin is 1.9 points, and one setting can re
 | --- | --- | --- | --- | --- |
 | 1: `footway=sidewalk` (headline) | **91.9%** | 84.8% | 418 | 1,483 |
 | 2: level 1 + street `sidewalk=*` tags | 92.1% | 84.8% | 435 | 1,471 |
-| 3: level 1 + untagged footways | 95.6% | 89.2% | 515 | 843 |
+| 3: level 1 + untagged footways (sensitivity only) | 95.6% | 89.2% | 515 | 843 |
 
 Level 1 by segment count (rows: city; columns: OSM):
 
@@ -169,17 +189,21 @@ does. There the city count may be wrong, or its edges incomplete.
   is less independent than it looks.
 - The settings are this project's own choices, not a published standard.
 
-## Decision needed
-1. **Accept 91.9% (grade A) as the Minneapolis result?** If so, report the measure and the 50% rule
-   with the grade, as ADR-0003 requires the measure to accompany it.
-2. **Should exactly 90% earn an A?** ADR-0003 leaves it open. It does not affect this result.
-3. **Review the implementation choices** listed in ADR-0004.
-4. **For the walk network (WP1.2): should untagged footways and shared paths count as walkable?**
-   This matters most beside parkways. Check a sample on imagery or on foot first (this could join the
-   WP2.3 field audit).
-5. **Other areas:** a headline like this needs a city layer with a sidewalk count per street. Which
-   other Minnesota cities publish one is unknown; the plan's inventory of city sidewalk layers is
-   still open.
+## Decisions (2026-11-29)
+1. **Result:** 91.9% (grade A) is accepted for Minneapolis, to be reported as set out under
+   [Accepted result](#accepted-result).
+2. **Exactly 90%** earns an A. Grade B is 75% to under 90% (ADR-0003).
+3. **The measure** (ADR-0004) is provisional. It and the implementation choices listed there will be
+   revisited at WP0.5 pre-registration, before any ranking is published.
+4. **Untagged footways and shared paths** stay out of the headline. The 95.6% sensitivity figure
+   covers untagged footways only. Whether untagged footways and shared paths count as walkable is
+   decided in WP1.2, after a small sample check, on imagery or on foot (it could join the WP2.3 field
+   audit). This matters most beside parkways.
+
+## Still open
+- **Other areas:** a headline like this needs a city layer with a sidewalk count per street. Which
+  other Minnesota cities publish one is unknown; the plan's inventory of city sidewalk layers is
+  still open.
 
 ### Updates for the living plan
 - Section 5: the two Minneapolis layers used here are CC0 (with disclaimers), no longer "unchecked".

@@ -104,14 +104,17 @@ def test_edge_pieces_keep_total_length():
 
 @pytest.mark.parametrize(
     ("value", "expected"),
-    [(90.01, "A"), (89.99, "below A"), (None, "not measured")],
+    [
+        (90.01, "A"),
+        (90.0, "A"),
+        (89.99, "B"),
+        (75.0, "B"),
+        (74.99, "no grade defined"),
+        (None, "not measured"),
+    ],
 )
 def test_grade(value, expected):
-    assert completeness.grade(value, 90) == expected
-
-
-def test_exactly_90_is_left_undetermined():
-    assert completeness.grade(90.0, 90).startswith("undetermined")
+    assert completeness.grade(value, 90, 75) == expected
 
 
 # --- the whole analysis --------------------------------------------------------------------------
@@ -251,7 +254,9 @@ def test_headline_does_not_reward_extra_sides(analysis):
     assert overall["l2"]["coverage_pct"] == pytest.approx(80, abs=0.01)
     assert overall["l3"]["coverage_pct"] == pytest.approx(80, abs=0.01)
     assert overall["l1"]["osm_more_sides_segments"] == 1
-    assert results["headline"]["grade"] == "below A"
+    assert results["headline"]["grade"] == "no grade defined"
+    assert results["headline"]["points_above_grade_a_threshold"] == pytest.approx(-30, abs=0.01)
+    assert "at least 50%" in results["headline"]["side_rule"]
 
 
 def test_excluded_segments_are_counted_by_reason(analysis):

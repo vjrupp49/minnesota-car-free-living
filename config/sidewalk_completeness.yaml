@@ -19,5 +19,6 @@ edge_match:
   distance_sensitivity_m: [3, 5, 8]
   piece_length_m: 2        # edges are cut into pieces this long before matching
 
-# Grade A: ADR-0003. The ADR does not say whether exactly 90 earns it.
+# Grades (ADR-0003): A is this much or more; B runs from its threshold to under the A threshold.
 grade_a_threshold_pct: 90
+grade_b_threshold_pct: 75
