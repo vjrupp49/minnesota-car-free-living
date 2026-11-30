@@ -5,8 +5,10 @@ reasoning lives in `docs/plan/PROJECT_PLAN.md` (the living plan). When the two d
 and you should point out the mismatch to Vincent so this file can be fixed.
 
 Orientation version: 0.2 (2026-11-25), written against plan v0.2 and compared with plan v0.3 on
-2026-11-30. Differences found then are not yet reconciled, including the WP0.3 status and the WP0.6
-date in section 2.
+2026-11-30. The repo was synced with plan v0.4 the same day. v0.4 gives the same WP0.6 date as
+section 2 and explains the WP0.3 difference: section 2 tracks only the completeness analysis, while
+the plan's WP0.3 also includes the wider data audit. The rest of this file has not been re-checked
+against v0.4.
 
 ## 1. What this project is
 
@@ -81,7 +83,7 @@ minnesota-car-free-living/
     manifest.yaml           # every source: URL, release/date, checksum, license, fetch script
     raw/ interim/ processed/  # git-ignored, rebuilt by the pipeline
   pipeline/                 # ingest, normalize, network, access, score, aggregate, export
-  tests/                    # unit tests + a tiny test-region fixture
+  tests/                    # unit tests; made-up neighbourhood data until Hopkins is built
   web/                      # map and question pages (static site)
   notebooks/                # exploration only; never a pipeline step
   .github/                  # CI, issue templates
@@ -124,7 +126,7 @@ ODbL where OSM-derived, otherwise CC BY 4.0, explained in `DATA_LICENSE.md`.
 
 ### Free-only stack (proposed, to confirm in spikes)
 Python, DuckDB, GeoParquet, GeoPandas; OSMnx or pyrosm, Pandana; r5py (Conveyal R5) for transit; H3;
-Snakemake or Make; `pyproject.toml` with a lockfile (uv suggested); GitHub Actions on a tiny test region;
+Snakemake or Make; `pyproject.toml` with a lockfile (uv suggested); GitHub Actions for CI;
 MapLibre GL JS + PMTiles (Protomaps basemap) on GitHub Pages; Observable Framework or SvelteKit for pages.
 Do not add a dependency that needs a paid account, an API key with a cost, or a non-open license.
 Adding any new dependency: say why in the commit message.
@@ -143,7 +145,8 @@ Adding any new dependency: say why in the commit message.
 
 ### Code and Git
 - Small commits with clear messages. Work on a branch for anything bigger than a small fix.
-- Tests for every pipeline step, runnable on the tiny test region in under a few minutes.
+- Tests for every pipeline step, runnable in under a few minutes. They use a made-up neighbourhood
+  until the Hopkins test region is built.
 - Explain choices in plain language: Vincent is learning as he builds, and the repo is a portfolio.
 - Never commit secrets, tokens, `.env` files, or large data.
 

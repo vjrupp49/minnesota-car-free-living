@@ -72,6 +72,7 @@ If it is unclear, mark it `license: UNVERIFIED` in the manifest.
 
 ## Code and Git
 - Small commits with clear messages. Use a branch for anything bigger than a small fix.
-- Every pipeline step has tests that run on the tiny test region in a few minutes.
+- Every pipeline step has tests that run in a few minutes. They use a made-up neighbourhood until
+  the Hopkins test region is built.
 - New dependency: say why in the commit message. No paid services or non-open licenses.
 - Never commit secrets, `.env` files or large data. Update `CHANGELOG.md` for visible changes.
