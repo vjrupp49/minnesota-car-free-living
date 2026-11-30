@@ -1,10 +1,10 @@
 # Minnesota Walkability Project: Living Plan
 
-Nov 29, 2026 · @Vincent
+Nov 30, 2026 · @Vincent
 
 ## How to use this plan
 
-This is plan v0.3: the research is done at survey depth, the repo is public, the first sidewalk completeness measurement (Minneapolis) is in, and every section is tagged with how settled it is, so we can deepen one section at a time without rewriting the rest.
+This is plan v0.4: the research is done at survey depth, the repo is public, the first sidewalk completeness measurement (Minneapolis) is in (there are no livability scores or rankings yet), and every section is tagged with how settled it is, so we can deepen one section at a time without rewriting the rest.
 
 **Status tags** (at the start of each section):
 
@@ -41,7 +41,7 @@ This is plan v0.3: the research is done at survey depth, the repo is public, the
 
 **Success criteria.**
 
-- Every published number regenerates from a clean clone with one command, from documented, versioned sources.
+- Every published number regenerates from a clean clone with one command, from documented, versioned sources. (Target, not yet met: today `CONTRIBUTING.md` gives two analysis commands, and the extra sensitivity checks in the WP0.3 memo, including the 89.7% figure, are not rebuilt by the pipeline.)
 - The method beats or matches existing indices on at least one external validation target (see section 6).
 - A first-time visitor can answer a question like "best walkable neighborhood for a family in St. Paul" in under 60 seconds.
 - A second state runs end to end by changing only a config file, plus a list of known gaps.
@@ -143,7 +143,7 @@ This is plan v0.3: the research is done at survey depth, the repo is public, the
 
 - **Measure (ADR-0004, Provisional):** the share of the city's recorded sidewalk sides that OSM shows as `footway=sidewalk` ways.
 - **50% rule:** a side counts if at least half of its checks find a sidewalk.
-- **Margin:** 1.9 points over the 90% bar. If a side needs a sidewalk at 90% of its checks, the result is 89.7%, not an A.
+- **Margin:** 1.9 points over the 90% bar. If a side needs a sidewalk at 90% of its checks, the result is 89.7%, not an A. (This check, like the other extra sensitivity checks, was computed for the memo and is not yet rebuilt by the pipeline.)
 - **Park Board gap:** Park Board streets reach 43.7%, against 94.5% for city-owned streets.
 
 **Caution on the 95.6% sensitivity figure.** It adds only `highway=footway` ways with no `footway` tag. It does not include cycleways or `highway=path` shared paths, so it does not show the effect of counting them. This matters beside parkways: of the 67 side-km missed on Park Board streets, 50 have a cycleway there. A cycleway may be bike-only, and access tags and imagery were not checked. Untagged footways and shared paths stay out of the headline until WP1.2 decides, after a small sample check, whether they count as walkable.
@@ -158,6 +158,7 @@ This is plan v0.3: the research is done at survey depth, the repo is public, the
 - [ ] Build or source a skyway network with hours (OSM audit, city maps, BOMA guides).
 - [ ] Compare grocery sources (OSM, Overture, SNAP list) on a 100-store sample.
 - [ ] Check GTFS licenses for every Minnesota agency; find rural and dial-a-ride gaps.
+- [ ] **Claude Code** follow-ups from the 2026-11-30 audit: add the R2 and R3 memos to the repo's `docs/research/` (the plan cites both; neither is there); say in the README that "no results yet" means no livability scores yet; fix the README's `tests/` line (the Hopkins test region is not built; tests use a made-up neighbourhood); consider retitling ADR-0003, which defines grades A and B but names only A.
 
 ## 6. Scoring method and validation
 
@@ -218,7 +219,7 @@ S_i = 100 \cdot \prod_{d} \left( \frac{\epsilon + D_{id}}{1 + \epsilon} \right)^
 | Spatial index | H3 | Uniform cells for aggregation and the map |
 | Orchestration | Snakemake or Make, one `config/states/<ST>.yaml` per state | Reruns only what changed |
 | Data versioning | `data/manifest.yaml` + checksums; DVC or object storage for big files | Git stays small |
-| CI | GitHub Actions on a tiny test region (one small city). Live since WP1.1: 49 tests pass at main e496277. Test region: Hopkins, build on hold (ADR-0006 reserved for it) | Every change proves the pipeline still runs |
+| CI | GitHub Actions on a tiny test region (one small city). Live since WP1.1 (16 tests at commit 444bff1); 49 tests pass at main 29b5c9e (2026-11-30). Test region: Hopkins, chosen after WP1.1 (commit e496277), build on hold (ADR-0006 reserved for it); until then tests use a made-up neighbourhood | Every change proves the pipeline still runs |
 | Environment | `pyproject.toml` lockfile, Docker image | Same results on any machine |
 
 **State replication design.** A state config names: boundary, OSM extract, GTFS feeds, optional state address and parcel sources, optional sidewalk layers, local destination overrides (for example Minnesota's skyways), and the season scenarios. Each run writes a *data coverage report* (what share of indicators used national fallbacks) so a weaker state is labeled, not silently worse.
@@ -262,9 +263,18 @@ S_i = 100 \cdot \prod_{d} \left( \frac{\epsilon + D_{id}}{1 + \epsilon} \right)^
 
 **\[DRAFT\]** About 40 weeks at roughly 8 to 10 hours a week (confirmed), solo, in six gated phases, with no external deadline. Because it is a portfolio piece, each gate also produces something showable: a write-up, a map screenshot, or a release.
 
-&#91;embedded content: roadmap · 6 phases, 5 gates, about 40 weeks part-time\]
+**Roadmap** (six phases, each closed by a gate, over about 40 weeks; the plan doc draws this as a diagram):
 
-**Status on 2026-11-29.** Phase 0 is still open. Done: WP0.6 (2026-11-27), WP1.1 (2026-11-29, pulled ahead because it only builds the skeleton) and the OSM completeness analysis part of WP0.3, for Minneapolis only. Open: the rest of WP0.3 (licenses, portal URLs, data register, the city sidewalk-layer inventory), WP0.4 and WP0.5. The Hopkins CI test region is chosen, but its build is on hold.
+| Phase | Weeks | Scope | Gate to leave the phase |
+| --- | --- | --- | --- |
+| 0. Frame and research (you are here) | 1-4 | Charter, prior work, data audit, indicator cards, method pre-registration | Charter agreed, method pre-registered |
+| 1. Minneapolis MVP (first real answer; WP1.1 already done) | 5-10 | 4 domains, 1 persona, every Minneapolis address, internal map | Runs from a clean clone; first top-10 list |
+| 2. Method comparison and validation | 11-16 | Compare options A to E, sensitivity runs, benchmarks, field audit | Method frozen, validation memo published |
+| 3. Statewide and full framework | 17-26 | All 9 domains, personas, winter and night scenarios, statewide transit | Statewide data release v0.9 with coverage report |
+| 4. Product and stories (overlaps Phase 3) | 21-32 | Professional map, address report card, question pages, design review | Usability test with 5 people passes |
+| 5. Launch and replicate | 33-40 | v1.0 release with DOI, write-up, second-state pilot from config | End of project |
+
+**Status on 2026-11-30.** Phase 0 is still open. Done: WP0.6 (2026-11-26), WP1.1 (2026-11-29, pulled ahead because it only builds the skeleton) and the OSM completeness analysis part of WP0.3, for Minneapolis only. The repo's `CLAUDE.md` marks WP0.3 done because it tracks only that analysis; this plan's WP0.3 also includes the wider data audit. Open: the rest of WP0.3 (licenses, portal URLs, data register, the city sidewalk-layer inventory), WP0.4 and WP0.5. The Hopkins CI test region was chosen after WP1.1, but its build is on hold. Repo `main` is at 29b5c9e (plan v0.3, PR #2), with CI passing 49 tests.
 
 The Minneapolis MVP comes early on purpose: a rough real answer by week 10 tests the data and the method before we scale anything.
 
@@ -274,11 +284,11 @@ The Minneapolis MVP comes early on purpose: a rough real answer by week 10 tests
 | --- | --- | --- | --- | --- | --- |
 | WP0.1 | Charter and audience decision | 0 | Your answers | Signed-off section 1 | Here (plan thread) |
 | WP0.2 | Prior work deep read | 0 | none | Research memo | Here |
-| WP0.6 | Claude Code orientation file and Desktop project folder | 0 | WP0.1 | `CLAUDE.md` + folder skeleton on your computer. Done 2026-11-27 | **Claude Code** (first session) |
-| WP0.3 | Data audit: OSM completeness, licenses, portal URLs | 0 | WP0.6 for the analysis part | Data register at FIRM; sidewalk completeness grades per the R2 memo (ADR-0003). Completeness analysis done for Minneapolis 2026-11-29 (91.9%, grade A); licenses, portal URLs and the data register still open | Here for licenses; **Claude Code** for the completeness analysis |
+| WP0.6 | Claude Code orientation file and Desktop project folder | 0 | WP0.1 | `CLAUDE.md` + folder skeleton on your computer. Done 2026-11-26 (local only; GitHub came in WP1.1) | **Claude Code** (first session) |
+| WP0.3 | Data audit: OSM completeness, licenses, portal URLs | 0 | WP0.6 for the analysis part | Data register at FIRM; sidewalk completeness grades per ADR-0003 and measure per ADR-0004 (Provisional), both building on the R2 memo. Completeness analysis done for Minneapolis 2026-11-29 (91.9%, grade A; the repo marks this part done); licenses, portal URLs and the data register still open | Here for licenses; **Claude Code** for the completeness analysis |
 | WP0.4 | Indicator cards for MVP domains | 0 | WP0.3 | 10 to 15 cards | Here |
 | WP0.5 | Method pre-registration | 0 | WP0.4 | ADR-0005 (number reserved); also revisits the Provisional ADR-0004 before any ranking is published | Here |
-| WP1.1 | Repo, environment, CI, manifest; push to `vjrupp49` | 1 | WP0.6 | Running skeleton. Done 2026-11-29: public repo, CI passing 49 tests, main at e496277 (PR #1) | **Claude Code** |
+| WP1.1 | Repo, environment, CI, manifest; push to `vjrupp49` | 1 | WP0.6 | Running skeleton. Done 2026-11-29: public repo, WP1.1 commit 444bff1 with CI passing 16 tests. Later on `main`: decisions commit e496277 (PR #1, 49 tests), plan v0.3 at 29b5c9e (PR #2) | **Claude Code** |
 | WP1.2 | Walk network and address snapping, Minneapolis | 1 | WP1.1 | Graph + tests; decides whether untagged footways and shared paths count as walkable, after a small sample check | **Claude Code** |
 | WP1.3 | Destinations: grocery, pharmacy, clinic, school, frequent transit | 1 | WP0.4 | Clean destination tables | **Claude Code** |
 | WP1.4 | Access and score for 1 persona | 1 | WP1.2, WP1.3 | Address scores | **Claude Code** |
@@ -299,7 +309,7 @@ The Minneapolis MVP comes early on purpose: a rough real answer by week 10 tests
 | WP5.2 | Second-state pilot | 5 | WP3.5 | Replication report | **Claude Code** |
 | WP5.3 | Outreach: planners, U of M, local press | 5 | WP5.1 | Launch | You |
 
-**When Claude Code comes in.** Everything in Phase 0 except the OSM completeness analysis happens in this planning project. Claude Code on your computer starts at WP0.6: you hand it the orientation file, and it creates the project folder on your Desktop with the repo layout from section 10; connecting it to GitHub happened in WP1.1. From Phase 1 on, almost all building happens in Claude Code, and planning, research memos and reviews stay here. The orientation file is kept in the repo as `CLAUDE.md` and updated at each gate so every Claude Code session knows the current phase, decisions and rules. WP0.6 was completed on 2026-11-27: local repo with the folder layout, config and manifest skeletons, templates, ADR-0001 (initial decisions) and ADR-0002 (MIT code license), and a data cache at C:\\Users\\vjrup\\mcfl-data. WP1.1 followed on 2026-11-29: the repo is public at github.com/vjrupp49/minnesota-car-free-living (main at e496277, PR #1) and CI passes 49 tests. The Python environment moved out of OneDrive; it has been checked inside the Claude desktop app but not yet in Vincent's own terminal.
+**When Claude Code comes in.** Everything in Phase 0 except the OSM completeness analysis happens in this planning project. Claude Code on your computer starts at WP0.6: you hand it the orientation file, and it creates the project folder on your Desktop with the repo layout from section 10; connecting it to GitHub happened in WP1.1. From Phase 1 on, almost all building happens in Claude Code, and planning, research memos and reviews stay here. The orientation file is kept in the repo as `CLAUDE.md` and updated at each gate so every Claude Code session knows the current phase, decisions and rules. WP0.6 was completed on 2026-11-26: local repo with the folder layout, config and manifest skeletons, templates, ADR-0001 (initial decisions) and ADR-0002 (MIT code license), and a data cache at C:\\Users\\vjrup\\mcfl-data. WP1.1 followed on 2026-11-29: the repo is public at github.com/vjrupp49/minnesota-car-free-living (WP1.1 commit 444bff1, 16 tests). Later commits brought `main` to 29b5c9e (PR #2), where CI passes 49 tests. The Python environment moved out of OneDrive; it has been checked inside the Claude desktop app but not yet in Vincent's own terminal.
 
 ## 10. Repository layout and GitHub presentation
 
@@ -321,14 +331,14 @@ minnesota-car-free-living/       # github.com/vjrupp49/minnesota-car-free-living
     manifest.yaml                # pinned sources, checksums, licenses
     raw/ interim/ processed/     # git-ignored; rebuilt by pipeline
   pipeline/                      # ingest, normalize, network, access, score, aggregate, export
-  tests/                         # unit tests + tiny test region fixture
+  tests/                         # unit tests; tiny test region (Hopkins) once built
   web/                           # map and question pages
   notebooks/                     # exploration only, never a pipeline step
-  .github/                       # CI, issue templates, project board automation
+  .github/                       # CI, issue templates (board automation not set up)
   CITATION.cff  LICENSE  DATA_LICENSE.md  CONTRIBUTING.md  CHANGELOG.md
 ```
 
-**Project management on GitHub.** Milestones mirror the phases in section 9. Each work package is an issue; research sprints use a "Research" issue template (question, sources, output memo, decision needed). A GitHub Projects board tracks status. Releases are tagged (v0.1 data release, v1.0 public launch) with a Zenodo DOI so the work is citable.
+**Project management on GitHub.** Milestones mirror the phases in section 9. Each work package is an issue; research sprints use a "Research" issue template (question, sources, output memo, decision needed). A GitHub Projects board is planned to track status (not set up yet). Releases are tagged (v0.1 data release, v1.0 public launch) with a Zenodo DOI so the work is citable.
 
 **Licensing.** Code under MIT (ADR-0002); derived data under ODbL where OSM-derived, otherwise CC BY 4.0. Spelled out in `DATA_LICENSE.md`.
 
@@ -361,13 +371,14 @@ minnesota-car-free-living/       # github.com/vjrupp49/minnesota-car-free-living
 
 - [ ] Should the default persona be "car-free adult", or should there be no default?
 - [ ] Is a write-up beyond the README a goal (a blog post or case study for the portfolio)?
-- [ ] Which email should git commits use (a GitHub noreply address or a personal one)? Needed before WP1.1 pushes to GitHub.
-- [ ] Sidewalk completeness (R2 memo): should ambiguous sidewalk=yes count as known? (The 90% grade A bar was settled 2026-11-29 in ADR-0003.) Revisit with ADR-0004 at WP0.5.
+- [ ] Sidewalk completeness: confirm how `sidewalk=yes` counts. ADR-0004 (Provisional) says it names no side, so it can establish one side only. This affects level 2 (street tags) only, not the headline, and is listed as not separately approved. Revisit with ADR-0004 at WP0.5. (The 90% grade A bar was settled 2026-11-29 in ADR-0003.)
 - [ ] Which other Minnesota cities publish a per-street sidewalk count, and which publish sidewalk layers at all? Partly answered by R3 (2026-11-30): St. Paul is the next test city (Public Domain, per street side, with a gaps layer for absence), and Ramsey County's 2024 polygons are the suburban check. No per-street count was found outside Minneapolis; the full inventory is still open.
 - [ ] Should we email city and county GIS offices to confirm licenses before reusing their layers beyond validation (R3 step 3)? It is outward-facing, so it is your call.
 - [ ] Check the Python environment in your own terminal: it moved out of OneDrive and has only been checked inside the Claude desktop app.
 
 Answered 2026-11-25: audience is Vincent's own portfolio (passion project); 8 to 10 hours a week is fine; solo; very small budget; name *Minnesota Car Free Living* on the `vjrupp49` GitHub account.
+
+Closed 2026-11-30: git commits use Vincent's personal Gmail address (repo and global Git settings); a GitHub noreply address is not configured. Trade-off: that address is public in all 11 commits on `main`. Switching to the noreply address would hide it only in new commits; removing it from existing ones would need a history rewrite.
 
 ### Questions a reviewer will ask (and where we answer them)
 
@@ -393,15 +404,17 @@ Answered 2026-11-25: audience is Vincent's own portfolio (passion project); 8 to
 | 2026-11-25 | Walkability is defined as car-free livability (walk, transit, rolling) | Your framing; matches the project name | Proposed |
 | 2026-11-25 | National-first data with state upgrades | Needed for replication across states | Proposed |
 | 2026-11-25 | Method chosen and pre-registered before rankings are viewed | Credibility of the headline answer | Proposed |
-| 2026-11-27 | Sidewalk completeness = share of street side-length whose sidewalk status OSM states (tags or drawn sidewalk); grade A at 90% or more | R2 memo; needed for WP0.3; becomes ADR-0003 | Decided 2026-11-29 (ADR-0003, below) |
-| 2026-11-27 | GitHub connection moved from WP0.6 to WP1.1 | Done in WP0.6 by Claude Code; commit email still to choose | Decided |
+| 2026-11-27 | Sidewalk completeness = share of street side-length whose sidewalk status OSM states (tags or drawn sidewalk); grade A at 90% or more | R2 memo; needed for WP0.3; becomes ADR-0003 | Superseded 2026-11-30: only the 90% grade A bar was adopted (ADR-0003); the measure is ADR-0004 (see the 2026-11-30 row) |
+| 2026-11-27 | GitHub connection moved from WP0.6 to WP1.1 | WP0.6 stayed local; commit email still to choose (reason corrected 2026-11-30) | Decided; pushed in WP1.1 on 2026-11-29 |
 | 2026-11-29 | ADR-0003: grade A is 90% or more, including exactly 90%; B is 75% to under 90%; no other grades defined yet | Vincent delegated the bar (90%, not 85%); recorded in the repo | Decided |
 | 2026-11-29 | ADR-0004: the Minneapolis measure is the share of recorded sidewalk sides that OSM shows as footway=sidewalk ways, with a side counted if at least half its checks find a sidewalk; it lists the build choices not separately approved | Revisit at WP0.5 pre-registration, before any ranking is published | Provisional |
 | 2026-11-29 | Minneapolis result accepted: 91.9%, grade A, always reported with the measure, the 50% rule, the 1.9-point margin (89.7% under a 90% rule) and the Park Board gap (43.7% vs 94.5%) | WP0.3 findings in the repo | Decided |
 | 2026-11-29 | Untagged footways and shared paths stay out of the headline; WP1.2 decides after a small sample check | The 95.6% sensitivity run excludes cycleways and shared paths | Decided |
 | 2026-11-29 | ADR numbers reserved: 0005 for method pre-registration, 0006 for the Hopkins test region (written when built) | Keeps ADR numbering stable | Decided |
-| 2026-11-29 | CI test region is Hopkins; its build is on hold | Recorded in the repo in WP1.1 | Decided |
+| 2026-11-29 | CI test region is Hopkins; its build is on hold | Recorded in the repo after WP1.1, in commit e496277 (corrected 2026-11-30) | Decided |
 | 2026-11-30 | St. Paul is the next completeness test city; Ramsey County polygons for the suburbs | R3 memo: the only other per-side reference with presence and absence | Proposed |
+| 2026-11-30 | Correction to the 2026-11-27 row: ADR-0003 sets only the grades (A at 90% or more, B 75% to under 90%) and defers the measure. ADR-0004 defines it: sum(min(OSM sides, city sides) × length) / sum(city sides × length), headline counting only `footway=sidewalk` ways, a side counted if at least half its checks find a sidewalk. Street tags (`sidewalk=*`) enter only at level 2 | Plan audit against the repo; the R2 "stated status" measure was not adopted | Provisional (ADR-0004) |
+| 2026-11-30 | Git commits use Vincent's personal Gmail; no GitHub noreply address | Already used for all 11 commits on `main`; the address is public in history | Decided |
 
 ### Research backlog index
 
@@ -411,6 +424,7 @@ Each section above ends with its own backlog. Priority order for the first sprin
 
 | Date | Version | Change |
 | --- | --- | --- |
+| 2026-11-30 | v0.4 | Aligned with the repo (main 29b5c9e, CI 49 tests): completeness measure attributed to ADR-0004, with the 2026-11-27 decision marked superseded and a correction row added; `sidewalk=yes` question restated per ADR-0004; commit email question closed (personal Gmail, public in history); WP0.6 date 2026-11-26; WP1.1 commit 444bff1 (16 tests) vs later e496277 and 29b5c9e; Hopkins dated to e496277; GitHub push placed in WP1.1; WP0.3 status clarified; "no livability scores yet"; one-command reproducibility marked as a target (89.7% not rebuilt by the pipeline); board automation marked not set up; Claude Code follow-up added (R2 and R3 memos missing from `docs/research/`) |
 | 2026-11-29 | v0.3 | WP1.1 done (public repo, CI 49 tests, main e496277); WP0.3 completeness analysis done for Minneapolis (91.9%, grade A), with its reporting notes, sensitivity caution and limits in section 5; ADR-0003 to 0006 logged; section 5 Minneapolis licenses (CC0) and layers updated, St. Paul and Ramsey added from R3; top risk updated; roadmap status line and work-package statuses; open questions updated |
 | 2026-11-27 | v0.2.1 | WP0.6 done; GitHub connection deferred to WP1.1; WP0.3 output points to the R2 sidewalk completeness memo (ADR-0003); open questions on commit email and the grade A threshold; roadmap given as text in the Markdown export |
 | 2026-11-25 | v0.2 | Added project identity (name, GitHub, portfolio audience, near-zero budget, solo); roadmap moved to DRAFT; decisions logged; open questions updated. Then: "Where it runs" column marking Claude Code steps; new WP0.6 Claude Code orientation file and Desktop folder |

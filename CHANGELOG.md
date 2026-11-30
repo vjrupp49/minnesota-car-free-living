@@ -34,3 +34,11 @@ Changes a reader of this repository would notice.
   Ramsey County as candidate sidewalk sources, and new decision log entries and open questions. Some
   of its statements do not yet match the repository's records and are to be reconciled in the
   planning project.
+- 2026-11-30: The living plan is now v0.4 (it replaces v0.3), copied unchanged from the planning
+  project's export.
+- 2026-11-30: Added the research memos R1 (OSM completeness in Minnesota), R2 (sidewalk completeness
+  definition) and R3 (sidewalk ground truth) to `docs/research/`. Their text is unchanged; the files
+  are renamed to the dated naming pattern and R2's link to R1 points to the new name. R2 is an earlier
+  proposal: for the grades and measure in use, see ADR-0003 and ADR-0004.
+- 2026-11-30: The README now says there are no livability scores yet, and that tests use a made-up
+  neighbourhood until the Hopkins test region is built.

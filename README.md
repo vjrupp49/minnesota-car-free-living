@@ -4,7 +4,7 @@
 
 **What is the most car-free-livable address in Minneapolis, the Twin Cities, and Minnesota?**
 
-**Status:** Phase 0: planning and setup. There are no results yet.
+**Status:** Phase 0: planning and setup. There are no livability scores yet.
 
 ## The 60-second idea
 - **Car-free livability, not just walkability.** Can you reach food, health care, school, work, transit,
@@ -31,7 +31,7 @@ There are no scores to rebuild yet. To set up and test the project, see
 | `config/` | State configs and persona weights |
 | `data/` | Source manifest; the data itself is not stored in git |
 | `pipeline/` | Processing code |
-| `tests/` | Tests and a tiny test region |
+| `tests/` | Tests. They use a made-up neighbourhood until the Hopkins test region is built |
 | `web/` | The map and question pages |
 | `notebooks/` | Exploration only |
 
