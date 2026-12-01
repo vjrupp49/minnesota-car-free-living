@@ -49,6 +49,10 @@ uv run python -m pipeline.sidewalks.completeness --state MN --area minneapolis
 uv run python -m pipeline.sidewalks.completeness --state MN --area st_paul
 ```
 
+Sensitivity checks on the grade (the 90% rule, each exclusion rule off) rerun with
+`uv run python -m pipeline.sidewalks.sensitivity --state MN --area st_paul` and write totals to
+`data_root/processed/sidewalk_completeness_sensitivity/<area>/`.
+
 St. Paul records no sidewalk count per street, so its result uses city sides derived from the city's
 sidewalk lines (ADR-0004) and is not like-for-like with Minneapolis.
 
