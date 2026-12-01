@@ -71,6 +71,30 @@ Added on 2026-11-29 from a re-read of the code, also not separately approved:
 - The edge cross-check cuts edges into 2 m pieces and keeps the pieces whose midpoint is inside the
   boundary, without the 30 m tolerance used for streets.
 
+Added on 2026-11-30 for St. Paul, also not separately approved. St. Paul publishes sidewalk lines by
+block face and street side, but no per-street sidewalk count, which the Consequences below say the
+headline needs. The owner chose the following in reply to a question, before any St. Paul figure
+was computed. They are not part of the approval of this ADR and are open at WP0.5 with the rest:
+- **Derived city sides.** On each street segment the city's sides are derived from its sidewalk lines
+  with the same checks as OSM (every 10 m, 15 m trimmed at each end, 25 m reach, a side counts if at
+  least half of the checks find a line; 20 and 30 m vary the city's sides and OSM together). The
+  headline formula and the grade are then applied as for Minneapolis. A St. Paul figure is always
+  reported as "city sides derived from the city's sidewalk lines", and is not like-for-like with
+  Minneapolis, whose city count is recorded.
+- **Street reference.** The city's "Streets Unformatted" centerlines (all route systems, so trunk
+  highways are included). Left out and reported: interstates (route code 01, read from street
+  names; the codes are not documented), streets with status Retired or Out of Service, streets named
+  as ramps (`<street> TO <street>`) and streets named as alleys. Blank status stays in.
+- **Which sidewalk lines count.** All Sidewalks records, whatever their `SIDE` label, owner or bridge
+  flag (all have status Active). Owner is the street layer's owner.
+- **"Not Built" gaps.** Only the Sidewalks lines define city sides, so the gaps layer does not change
+  the headline. It is reported as a check only: how much gap length has an OSM sidewalk nearby, and
+  how much has a recorded sidewalk line nearby. The gaps are a 2023-04-28 snapshot without street
+  or side.
+- **Not run for St. Paul:** the edge cross-check (no edge layer) and the partial-gap breakdown (no
+  flag). The same derivation applied to Minneapolis edge lines is reported as a calibration, not a
+  headline.
+
 ## Consequences
 - The headline measures sides present, not sidewalk length, width, condition, crossings or
   accessibility.

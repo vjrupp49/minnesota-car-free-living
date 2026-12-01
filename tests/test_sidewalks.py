@@ -371,10 +371,141 @@ def test_analysis_refuses_a_changed_raw_file(tmp_path):
         completeness.verified_inputs(tmp_path, wanted, {})
 
 
-def test_state_config_lists_the_four_sources():
+def test_state_config_lists_the_sources():
     assert [s["id"] for s in config.sources(config.load_state("MN"))] == [
         "census-tiger-places-mn",
         "geofabrik-minnesota-osm",
         "minneapolis-street-centerline",
         "minneapolis-sidewalk-edges",
+        "stpaul-sidewalks",
+        "stpaul-sidewalk-gaps",
+        "stpaul-street-centerlines",
     ]
+
+
+# --- a city with sidewalk lines but no per-street count (St. Paul) -------------------------------
+#
+# Same four streets as above. The city's lines are the sidewalks: two for street 1, two for street 2
+# (one of them at y=192, on the south side), one for street 3, none for street 4. Extra streets test
+# the exclusions: a retired street, a ramp, an alley and a trunk-highway code.
+
+
+def route(number, kind="10", status="Active", name=None):
+    return {
+        "ID": number,
+        "NAME": name or f"S{number}",
+        "TYPE": kind,
+        "STATUS": status,
+        "OWN": "SPPW",
+    }
+
+
+AREA_DERIVED = {
+    "boundary_match": {"GEOID": "TEST1"},
+    "projected_crs": CRS,
+    "attribution": "test",
+    "street_inventory": {
+        "fields": {
+            "id": "ID",
+            "name": "NAME",
+            "street_type": "TYPE",
+            "status": "STATUS",
+            "owner": "OWN",
+        },
+        "excluded_street_types": {"interstate": ["01"]},
+        "excluded_statuses": {"retired or out of service": ["Retired", "Out of Service"]},
+        "excluded_name_patterns": {"ramp": r"\sTO\s", "alley": "alley"},
+    },
+}
+
+
+@pytest.fixture
+def derived_analysis(tmp_path):
+    paths = {
+        "boundary": tmp_path / "places.zip",
+        "osm": tmp_path / "tiny.osm",
+        "streets": tmp_path / "streets.geojsonl",
+        "city_walks": tmp_path / "walks.geojsonl",
+        "gaps": tmp_path / "gaps.geojsonl",
+    }
+    write_boundary(paths["boundary"])
+    write_osm(paths["osm"])
+    write_geojsonl(
+        paths["streets"],
+        [
+            (line(0), route(1)),
+            (line(200), route(2)),
+            (line(400), route(3)),
+            (line(600), route(4)),
+            (line(700), route(5, status="Retired")),
+            (line(720), route(6, name="MAIN ST TO I94")),
+            (line(740), route(7, name="Private Alley")),
+            (line(760), route(8, kind="01")),
+            (line(5000), route(9)),
+        ],
+    )
+    walks = [8, -8, 208, 192, 408]
+    write_geojsonl(paths["city_walks"], [(line(y), {"Status": "Active"}) for y in walks])
+    # One gap beside street 4, where OSM has a sidewalk (y=608) and the city has no line,
+    # and one beside street 1, where the city has a line (y=8) and OSM does too.
+    write_geojsonl(paths["gaps"], [(line(608), {"Status": "Not Built"}), (line(8), {})])
+    settings = config.load_yaml(config.CONFIG_DIR / "sidewalk_completeness.yaml")
+    return completeness.analyse(AREA_DERIVED, settings, paths)
+
+
+def test_city_sides_are_derived_from_the_city_lines(derived_analysis):
+    _, streets, rows = derived_analysis
+    derived = {s["id"]: r["city_sides"] for s, r in zip(streets, rows, strict=True)}
+    assert derived == {1: 2, 2: 2, 3: 1, 4: 0}
+
+
+def test_derived_headline_uses_the_same_formula_and_says_so(derived_analysis):
+    results, _, _ = derived_analysis
+    overall = results["street_sides"]["overall"]
+    # Derived city sides: 5. OSM level 1 covers streets 1 (2 of 2) and 2 (1 of 2): 3 of 5.
+    # Street 4 has no city sidewalk, so OSM's extra side there adds nothing.
+    assert overall["l1"]["coverage_pct"] == pytest.approx(60, abs=0.01)
+    assert overall["l1"]["osm_more_sides_segments"] == 1
+    headline = results["headline"]
+    assert headline["grade"] == "no grade defined"
+    assert "derived" in headline["measure"]
+    assert "not like-for-like" in headline["city_sides"]
+    assert "by_partial_gap" not in results["street_sides"]
+    assert "city_count_check" not in results
+
+
+def test_derived_exclusions_are_counted_by_reason(derived_analysis):
+    results, streets, _ = derived_analysis
+    assert {k: v["segments"] for k, v in results["excluded_segments"].items()} == {
+        "retired or out of service": 1,
+        "ramp": 1,
+        "alley": 1,
+        "interstate": 1,
+        "outside the boundary": 1,
+    }
+    assert [s["id"] for s in streets] == [1, 2, 3, 4]
+
+
+def test_gaps_are_checked_against_osm_and_the_city_lines(derived_analysis):
+    results, _, _ = derived_analysis
+    near = results["gaps_not_built"]["by_level"]
+    # Two equal gaps. Both have an OSM sidewalk within 5 m; only the second has a city line.
+    assert near["l1"]["5"]["all"] == pytest.approx(100, abs=0.5)
+    assert near["city_walk"]["5"]["all"] == pytest.approx(50, abs=0.5)
+
+
+def test_derived_sides_follow_the_reach(derived_analysis):
+    results, _, _ = derived_analysis
+    # Reach 20 m and 30 m both still see the sidewalks 8 m away, so the figure holds.
+    assert results["street_sides"]["by_reach_m"]["20"]["l1"] == pytest.approx(60, abs=0.01)
+    assert results["street_sides"]["by_reach_m"]["30"]["l1"] == pytest.approx(60, abs=0.01)
+
+
+def test_calibration_applies_the_derived_method_to_a_city_with_a_count(analysis):
+    results, _, _ = analysis
+    check = results["city_count_check"]
+    # The fixture's edge lines give the same sides as the recorded counts, so nothing moves.
+    assert check["coverage_pct_with_city_sides_derived_from_edges"]["l1"] == pytest.approx(
+        results["headline"]["coverage_pct"]
+    )
+    assert "city_sides" not in results["headline"]

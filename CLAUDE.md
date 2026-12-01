@@ -43,6 +43,11 @@ in Claude Code. If a task needs a research decision that is not in the plan, sto
   - Untagged footways stay out of the headline. 95.6% overall is a sensitivity figure only; it does
     not include cycleways or `highway=path` shared paths. Whether untagged footways and shared paths
     count as walkable is decided in WP1.2 after a small sample check.
+- **St. Paul** (WP0.3 follow-up, 2026-12-01): proposed, not yet accepted: **89.4%, grade B**, 0.58
+  points under the 90% bar. Always report it with the measure (ADR-0004, 50% rule) and that the
+  city's sides are **derived** from its sidewalk lines, because St. Paul records no count per
+  street, so it is not like-for-like with Minneapolis. Memo:
+  `docs/research/2026-12-01-st-paul-sidewalk-completeness.md`. Ramsey County is a follow-up.
 - **CI test region:** **Hopkins**. The build is **on hold**; do not start it without Vincent. When it
   is built, record it as ADR-0006 (ADR-0005 is reserved for method pre-registration). Until then the
   tests use a made-up neighbourhood.

@@ -67,3 +67,53 @@ sources:
     and liability. The layer changes in place: layer data last edit 2026-08-19. 321506 features, filter:
     SYMBOL_NAME IN (''SWLK_EDGE'',''BLVD_WALK_EDGE''). Feature source dates are much older than the
     layer edit date (see the research memo).'
+- id: stpaul-sidewalks
+  name: 'Sidewalks: recorded sidewalks by block face and street side'
+  publisher: City of Saint Paul Public Works (Saint Paul GIS)
+  url: https://services1.arcgis.com/9meaaHE3uiba0zr8/arcgis/rest/services/Sidewalks/FeatureServer/6
+  retrieved: '2026-12-01'
+  sha256: 1183ff41b227e8257fca6547f902dcaa02420e91bed75d3b7f47f60712cc2cdf
+  license: Public Domain (as stated by the publisher)
+  license_url: https://www.arcgis.com/home/item.html?id=f043cdd6b45c44339c7f2a25be3a824b
+  attribution: City of Saint Paul Public Works. The publisher's disclaimer must be included with any
+    copy of the data (see notes).
+  fetch_script: pipeline/ingest/fetch.py
+  notes: 'The item says only "Public Domain" (no CC0 or other formal text) plus this disclaimer, which
+    must travel with copies: "This data are provided to you as is and without any warranty as to their
+    performance, merchantability, or fitness for any particular purpose. The City of Saint Paul does
+    not represent or warrant that the data or the data documentation are error-free, complete,
+    current, or accurate. You are responsible for any consequences resulting from your use of the
+    data or your reliance on the data. If you transmit or provide the data (or any portion of it) to
+    another user, the data must include this disclaimer." Layer data last edit 2025-04-04. 16132
+    features, all Status = Active. It has no per-street sidewalk count; SIDE is the address side
+    (ODD or EVEN), null on 481 records. Terms read 2026-11-30.'
+- id: stpaul-sidewalk-gaps
+  name: 'Sidewalk Gaps: sidewalks coded Not Built, snapshot of 2023-04-28'
+  publisher: City of Saint Paul Public Works (Saint Paul GIS)
+  url: https://services1.arcgis.com/9meaaHE3uiba0zr8/arcgis/rest/services/SidewalkGaps/FeatureServer/0
+  retrieved: '2026-12-01'
+  sha256: 8cdb483142f8a5d9bb80fd30018906129e386da3bc3a8766095e9c6428506117
+  license: UNVERIFIED
+  license_url: https://www.arcgis.com/home/item.html?id=56ae4e6cb95845978dd33fe5e5d6e2c8
+  attribution: City of Saint Paul
+  fetch_script: pipeline/ingest/fetch.py
+  notes: 'No license or public domain statement was found on the item, its metadata, the service or
+    the file geodatabase copy (item 8dc10a2e16f0480d8ba5415655e0867b); only a note that it is a
+    snapshot, not updated, and may be outdated. Used for comparison only; do not republish its
+    geometry until the City confirms its terms. 6276 features, all Status = Not Built; the published
+    layer has no street name or side. Layer data last edit 2023-05-04.'
+- id: stpaul-street-centerlines
+  name: 'Streets Unformatted: street centerlines, all route systems'
+  publisher: City of Saint Paul Public Works (Saint Paul GIS)
+  url: https://services1.arcgis.com/9meaaHE3uiba0zr8/arcgis/rest/services/Streets_Unformatted/FeatureServer/0
+  retrieved: '2026-12-01'
+  sha256: 25def401fafe92d83a037e0b6b3164e259b0b844f681c846bf7ab0fe798a1024
+  license: UNVERIFIED
+  license_url: https://www.arcgis.com/home/item.html?id=7c1a375b08db47e09f855770c59892bc
+  attribution: City of Saint Paul
+  fetch_script: pipeline/ingest/fetch.py
+  notes: 'The item states no terms. The same publisher puts an as-is disclaimer, with no license, on
+    its Streets item (cc965c86c2904b8b9e2d53af3cd287d1). Used only as the street reference the city
+    sidewalk sides are derived on; do not republish its geometry. Chosen over that Streets item
+    because it includes trunk highways (165 Snelling Avenue records, against 15 there). 13318
+    features. Layer data last edit 2026-01-21. The ROUTE_SYS codes are not documented here.'

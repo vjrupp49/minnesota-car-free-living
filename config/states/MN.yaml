@@ -60,6 +60,52 @@ sidewalk_layers:        # city and county sidewalk layers, one block per area
       out_fields: [OBJECTID, SYMBOL_NAME, SOURCE, SOURCE_DATE, PLAN_LN_REVD]
       file: features.geojsonl
 
+  st_paul:
+    # St. Paul publishes sidewalk lines (one per block face and street side) but no per-street
+    # sidewalk count, so the city's sides on each street are derived from those lines (ADR-0004,
+    # choices added 2026-11-30). Thresholds and the side rule are the same as for Minneapolis.
+    boundary_match:
+      GEOID: "2758000"
+    projected_crs: EPSG:32615
+    attribution: "© OpenStreetMap contributors; City of Saint Paul (sidewalks: public domain, as is)"
+
+    city_sidewalks:     # recorded sidewalks; every record is Status = Active
+      id: stpaul-sidewalks
+      kind: arcgis_layer
+      url: https://services1.arcgis.com/9meaaHE3uiba0zr8/arcgis/rest/services/Sidewalks/FeatureServer/6
+      where: "1=1"
+      out_fields: [OBJECTID, STREETALL, F_XSTREET, T_XSTREET, SIDE, OWNERSHIP, MAINTAINED, Status, INSTALL_YR, Bridge]
+      file: features.geojsonl
+
+    sidewalk_gaps:      # 2023-04-28 snapshot of the sidewalks coded Not Built; a check only
+      id: stpaul-sidewalk-gaps
+      kind: arcgis_layer
+      url: https://services1.arcgis.com/9meaaHE3uiba0zr8/arcgis/rest/services/SidewalkGaps/FeatureServer/0
+      where: "1=1"
+      out_fields: [OBJECTID, Status]
+      file: features.geojsonl
+
+    street_inventory:   # street centerlines, all route systems; the city's sides are derived on them
+      id: stpaul-street-centerlines
+      kind: arcgis_layer
+      url: https://services1.arcgis.com/9meaaHE3uiba0zr8/arcgis/rest/services/Streets_Unformatted/FeatureServer/0
+      where: "1=1"
+      out_fields: [OBJECTID, ASSET_ID, ST_CONCAT, F_XSTREET, T_XSTREET, OWNERSHIP, ROUTE_SYS, STATUS, ROWCLASS, FUNCLS_FED]
+      file: features.geojsonl
+      fields:
+        id: OBJECTID
+        name: ST_CONCAT
+        street_type: ROUTE_SYS         # the codes are not documented; read from street names
+        status: STATUS
+        owner: OWNERSHIP
+      excluded_street_types:
+        interstate: ["01"]             # INTERSTATE 35E, INTERSTATE 94
+      excluded_statuses:
+        retired or out of service: [Retired, Out of Service]
+      excluded_name_patterns:          # case-insensitive; ramps are named "<street> TO <street or road>"
+        ramp: '\sTO\s'
+        alley: 'alley'
+
 local_overrides:
   skyways: TODO         # indoor links and their hours
 

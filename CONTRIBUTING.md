@@ -41,12 +41,16 @@ To set up local settings, copy `config/local.yaml.example` to `config/local.yaml
 at a folder outside any cloud-synced directory.
 
 The only analysis so far is sidewalk completeness (WP0.3). The first command downloads about 0.4 GB to
-`data_root`; the second writes its results to `data_root/processed/sidewalk_completeness/`:
+`data_root`; the others write their results to `data_root/processed/sidewalk_completeness/<area>/`:
 
 ```
 uv run python -m pipeline.ingest.fetch --state MN
 uv run python -m pipeline.sidewalks.completeness --state MN --area minneapolis
+uv run python -m pipeline.sidewalks.completeness --state MN --area st_paul
 ```
+
+St. Paul records no sidewalk count per street, so its result uses city sides derived from the city's
+sidewalk lines (ADR-0004) and is not like-for-like with Minneapolis.
 
 A rerun of the first command on a new machine reports a checksum mismatch if a publisher has changed
 its data since the date in `data/manifest.yaml`. The city layers change in place, so this is expected

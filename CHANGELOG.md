@@ -16,6 +16,15 @@ Changes a reader of this repository would notice.
   that OSM shows as `footway=sidewalk` ways. A side counts if at least 50% of its checks find a
   sidewalk. The margin over the 90% bar is 1.9 points. Park Board streets score 43.7%, city-owned
   streets 94.5%.
+- 2026-12-01: OSM sidewalk completeness for St. Paul (WP0.3 follow-up): the City's Sidewalks and
+  Sidewalk Gaps layers and its street centerlines are fetched into the data manifest, and the
+  analysis runs for St. Paul. St. Paul records no sidewalk count per street, so its sides are
+  derived from the City's sidewalk lines. Result, proposed and not yet accepted: **89.4%, grade B**
+  on the ADR-0004 measure with derived city sides (50% rule), 0.58 points under the 90% bar for
+  grade A; not like-for-like with Minneapolis. Sensitivity: 89.4% with street tags, 93.2% with
+  untagged footways (no grade). The Sidewalks layer is public domain with a disclaimer that travels
+  with copies; the Gaps and street layers state no license (`UNVERIFIED`). Memo:
+  `docs/research/2026-12-01-st-paul-sidewalk-completeness.md`.
 
 ### Changed
 - 2026-11-29: Accepted that result for WP0.3.
@@ -40,5 +49,9 @@ Changes a reader of this repository would notice.
   definition) and R3 (sidewalk ground truth) to `docs/research/`. Their text is unchanged; the files
   are renamed to the dated naming pattern and R2's link to R1 points to the new name. R2 is an earlier
   proposal: for the grades and measure in use, see ADR-0003 and ADR-0004.
+- 2026-12-01: ADR-0004 lists the St. Paul choices (derived city sides, street reference, exclusions,
+  treatment of Not Built gaps) as not separately approved. Its measure, thresholds and status are
+  unchanged. The Minneapolis result is unchanged at 91.9%, grade A. The analysis also reports the
+  derived-sides method applied to Minneapolis (94.4%) as a calibration, not a headline.
 - 2026-11-30: The README now says there are no livability scores yet, and that tests use a made-up
   neighbourhood until the Hopkins test region is built.

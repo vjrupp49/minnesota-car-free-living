@@ -11,6 +11,11 @@ B. Edge matching (cross-check). The share of the length of the city's sidewalk e
 OSM is counted at three levels: 1 = ways tagged footway=sidewalk; 2 = level 1 plus sidewalk=* tags
 on streets; 3 = level 1 plus footways with no footway tag (geometry only, no street tags).
 
+A city that publishes sidewalk lines but no per-street count (St. Paul) has its sides derived: on
+each street segment the city's sidewalk lines are checked exactly as OSM is, and a side counts if at
+least half of the checks find one. The rest of measure A is unchanged (ADR-0004, choices added
+2026-11-30).
+
 Run with: uv run python -m pipeline.sidewalks.completeness --state MN --area minneapolis
 """
 
@@ -19,6 +24,7 @@ import csv
 import io
 import json
 import math
+import re
 import sys
 import zipfile
 from importlib.metadata import version
@@ -109,9 +115,25 @@ class Projector:
 def load_streets(path: Path, spec: dict, to_metres: Projector, area, tolerance: float):
     """Split the city's street segments into those we score and a count of those left out."""
     names = spec["fields"]
+    count_field = names.get("sidewalk_count")  # absent when the city's sides are derived
+    gap_field = names.get("partial_gap")
+    status_field = names.get("status")
     excluded_types = {
         kind: reason for reason, kinds in spec["excluded_street_types"].items() for kind in kinds
     }
+    excluded_statuses = {
+        status: reason
+        for reason, statuses in spec.get("excluded_statuses", {}).items()
+        for status in statuses
+    }
+    name_patterns = [
+        (reason, re.compile(pattern, re.IGNORECASE))
+        for reason, pattern in spec.get("excluded_name_patterns", {}).items()
+    ]
+
+    def name_reason(name: str | None) -> str | None:
+        return next((reason for reason, rule in name_patterns if rule.search(name or "")), None)
+
     nearby = area.buffer(tolerance)
     shapely.prepare(nearby)
 
@@ -130,29 +152,32 @@ def load_streets(path: Path, spec: dict, to_metres: Projector, area, tolerance: 
             continue
         parts = [to_metres.coords(part) for part in original]
         line = shapely.MultiLineString(parts)
-        count = properties[names["sidewalk_count"]]
+        count = properties[count_field] if count_field else None
         if properties[names["street_type"]] in excluded_types:
             drop(excluded_types[properties[names["street_type"]]], line.length)
+        elif status_field and properties[status_field] in excluded_statuses:
+            drop(excluded_statuses[properties[status_field]], line.length)
+        elif reason := name_reason(properties.get(names["name"])):
+            drop(reason, line.length)
         elif not nearby.contains(line.interpolate(0.5, normalized=True)):
             drop("outside the boundary", line.length)
-        elif count is None:
+        elif count_field and count is None:
             drop("blank sidewalk count", line.length)
-        elif count not in (0, 1, 2):
+        elif count_field and count not in (0, 1, 2):
             drop("unexpected sidewalk count", line.length)
         else:
-            kept.append(
-                {
-                    "id": properties[names["id"]],
-                    "street": properties.get(names["name"]),
-                    "street_type": properties[names["street_type"]],
-                    "owner": properties[names["owner"]] or "(blank)",
-                    "partial_gap": properties[names["partial_gap"]] == spec["partial_gap_value"],
-                    "city_sides": int(count),
-                    "length_m": line.length,
-                    "parts": parts,
-                    "lonlat": original,
-                }
-            )
+            street = {
+                "id": properties[names["id"]],
+                "street": properties.get(names["name"]),
+                "street_type": properties[names["street_type"]],
+                "owner": properties[names["owner"]] or "(blank)",
+            }
+            if gap_field:
+                street["partial_gap"] = properties[gap_field] == spec["partial_gap_value"]
+            if count_field:
+                street["city_sides"] = int(count)
+            street.update(length_m=line.length, parts=parts, lonlat=original)
+            kept.append(street)
     for entry in dropped.values():
         entry["km"] = round(entry["km"], 2)
     return kept, dropped
@@ -222,6 +247,9 @@ def score_streets(
         row = {"checks": int(end - start)}
         for name, values in hits.items():
             sides, left, right = count_sides(values[start:end], min_share)
+            if name == "city_walk":  # the city's own sides, derived from its sidewalk lines
+                row["city_sides"] = sides
+                continue
             if name == "l2" and sides == 0 and end > start:
                 # sidewalk=yes does not say which side, so it can establish one side only.
                 stated = unknown[start:end] | values[start:end].any(axis=1)
@@ -237,10 +265,19 @@ def percent(part: float, whole: float) -> float | None:
     return None if whole == 0 else 100 * part / whole
 
 
-def summarize(streets: list[dict], rows: list[dict], level: str, keep=lambda s, r: True) -> dict:
+def city_sides_of(street: dict, row: dict) -> int:
+    """The city's sides on a segment: recorded on the segment, or derived (held in the row)."""
+    return row["city_sides"] if "city_sides" in row else street["city_sides"]
+
+
+def summarize(
+    streets: list[dict], rows: list[dict], level: str, keep=lambda s, r: True, city_key=None
+) -> dict:
+    """Measure A over the segments `keep` allows. `city_key` names a row column to use as the city's
+    sides instead (it applies the derived-sides method to a city that records a count)."""
     pairs = [(s, r) for s, r in zip(streets, rows, strict=True) if keep(s, r)]
     length = np.array([s["length_m"] for s, _ in pairs], dtype=float)
-    city = np.array([s["city_sides"] for s, _ in pairs], dtype=int)
+    city = np.array([r[city_key] if city_key else city_sides_of(s, r) for s, r in pairs], dtype=int)
     found = np.array([r[f"{level}_sides"] for _, r in pairs], dtype=int)
     city_side_m = float(np.sum(city * length))
     covered_m = float(np.sum(np.minimum(found, city) * length))
@@ -263,7 +300,7 @@ def agreement_table(streets: list[dict], rows: list[dict], column: str) -> list[
     """table[city sides][other sides] = number of segments."""
     table = [[0, 0, 0] for _ in range(3)]
     for street, row in zip(streets, rows, strict=True):
-        table[street["city_sides"]][row[column]] += 1
+        table[city_sides_of(street, row)][row[column]] += 1
     return table
 
 
@@ -351,6 +388,12 @@ def grade(coverage_pct: float | None, a_threshold: float, b_threshold: float) ->
     return "no grade defined"
 
 
+def gap_check(gap_lines: list[np.ndarray], targets: dict, area, settings: dict) -> dict:
+    """Where the city's Not Built gaps lie: how much of their length has an OSM sidewalk nearby,
+    and how much has one of the city's recorded sidewalk lines nearby."""
+    return match_edges(gap_lines, ["gap"] * len(gap_lines), targets, area, settings["edge_match"])
+
+
 def analyse(area_config: dict, settings: dict, paths: dict):
     to_metres = Projector(WGS84, area_config["projected_crs"])
     boundary_lonlat = read_boundary(paths["boundary"], area_config["boundary_match"])
@@ -366,11 +409,21 @@ def analyse(area_config: dict, settings: dict, paths: dict):
     tagged = Segments([to_metres.coords(c) for c, _ in ways.tagged_streets])
     tags = [sides for _, sides in ways.tagged_streets]
 
+    def read_lines(name: str) -> list[np.ndarray]:
+        return [
+            to_metres.coords(part)
+            for feature in read_geojsonl(paths[name])
+            for part in line_parts(feature["geometry"])
+        ]
+
+    derived = "city_walks" in paths  # no recorded count: derive the city's sides from its lines
     edge_lines, edge_kinds = [], []
-    for feature in read_geojsonl(paths["edges"]):
-        for part in line_parts(feature["geometry"]):
-            edge_lines.append(to_metres.coords(part))
-            edge_kinds.append(feature["properties"][area_config["sidewalk_edges"]["type_field"]])
+    if "edges" in paths:
+        type_field = area_config["sidewalk_edges"]["type_field"]
+        for feature in read_geojsonl(paths["edges"]):
+            for part in line_parts(feature["geometry"]):
+                edge_lines.append(to_metres.coords(part))
+                edge_kinds.append(feature["properties"][type_field])
 
     sides = settings["street_sides"]
     streets, dropped = load_streets(
@@ -382,11 +435,11 @@ def analyse(area_config: dict, settings: dict, paths: dict):
     )
     points, units, owner = sample_streets(streets, sides["sample_spacing_m"], sides["end_trim_m"])
 
-    targets = {
-        "l1": Segments(sidewalks),
-        "l3": Segments(sidewalks + untagged),
-        "city_edge": Segments(edge_lines),
-    }
+    targets = {"l1": Segments(sidewalks), "l3": Segments(sidewalks + untagged)}
+    if edge_lines:
+        targets["city_edge"] = Segments(edge_lines)
+    if derived:
+        targets["city_walk"] = Segments(read_lines("city_walks"))
     by_reach = {
         reach: score_streets(streets, points, units, owner, targets, tagged, tags, settings, reach)
         for reach in sorted(set(sides["reach_sensitivity_m"]) | {sides["reach_m"]})
@@ -403,13 +456,6 @@ def analyse(area_config: dict, settings: dict, paths: dict):
                 for level in LEVELS
             }
             for name in sorted({s["owner"] for s in streets})
-        },
-        "by_partial_gap": {
-            label: {
-                level: summarize(streets, rows, level, lambda s, r, f=flag: s["partial_gap"] == f)
-                for level in LEVELS
-            }
-            for label, flag in (("partial gap", True), ("no partial gap", False))
         },
         "by_reach_m": {
             str(reach): {
@@ -429,34 +475,60 @@ def analyse(area_config: dict, settings: dict, paths: dict):
         },
     }
 
-    city_check = {
-        "note": "the city's sidewalk count compared with sides found from its own edge lines",
-        "table_count_by_edge_sides": agreement_table(streets, rows, "city_edge_sides"),
-        "by_reach_m_exact_agreement_pct": {
-            str(reach): percent(
-                sum(
-                    s["city_sides"] == r["city_edge_sides"]
-                    for s, r in zip(streets, reach_rows, strict=True)
-                ),
-                len(streets),
-            )
-            for reach, reach_rows in by_reach.items()
-        },
-        "coverage_pct_where_city_sources_agree": {
-            level: summarize(
-                streets, rows, level, lambda s, r: s["city_sides"] == r["city_edge_sides"]
-            )["coverage_pct"]
-            for level in LEVELS
-        },
-    }
+    if streets and "partial_gap" in streets[0]:
+        street_sides["by_partial_gap"] = {
+            label: {
+                level: summarize(streets, rows, level, lambda s, r, f=flag: s["partial_gap"] == f)
+                for level in LEVELS
+            }
+            for label, flag in (("partial gap", True), ("no partial gap", False))
+        }
 
-    edge_match = match_edges(
-        edge_lines,
-        edge_kinds,
-        {"l1": targets["l1"], "l3": targets["l3"]},
-        area,
-        settings["edge_match"],
-    )
+    city_check = edge_match = gaps = None
+    if edge_lines and not derived:
+        city_check = {
+            "note": "the city's sidewalk count compared with sides found from its own edge lines",
+            "table_count_by_edge_sides": agreement_table(streets, rows, "city_edge_sides"),
+            "by_reach_m_exact_agreement_pct": {
+                str(reach): percent(
+                    sum(
+                        s["city_sides"] == r["city_edge_sides"]
+                        for s, r in zip(streets, reach_rows, strict=True)
+                    ),
+                    len(streets),
+                )
+                for reach, reach_rows in by_reach.items()
+            },
+            "coverage_pct_where_city_sources_agree": {
+                level: summarize(
+                    streets, rows, level, lambda s, r: s["city_sides"] == r["city_edge_sides"]
+                )["coverage_pct"]
+                for level in LEVELS
+            },
+            # Calibration: the St. Paul method (city sides derived from the city's lines) applied to
+            # Minneapolis, to show how far deriving the sides moves the result. Not a headline.
+            "coverage_pct_with_city_sides_derived_from_edges": {
+                level: summarize(streets, rows, level, city_key="city_edge_sides")["coverage_pct"]
+                for level in LEVELS
+            },
+        }
+        edge_match = match_edges(
+            edge_lines,
+            edge_kinds,
+            {"l1": targets["l1"], "l3": targets["l3"]},
+            area,
+            settings["edge_match"],
+        )
+    if "gaps" in paths:
+        gaps = {
+            "note": (
+                "city sidewalks coded Not Built (an older snapshot): the share of their length "
+                "with an OSM sidewalk nearby (l1, l3), and with one of the city's recorded "
+                "sidewalk lines nearby (city_walk; if the recorded layer is newer, this shows "
+                "gaps built since)"
+            ),
+            **gap_check(read_lines("gaps"), targets, area, settings),
+        }
 
     headline = overall["l1"]["coverage_pct"]
     a_threshold = settings["grade_a_threshold_pct"]
@@ -464,7 +536,20 @@ def analyse(area_config: dict, settings: dict, paths: dict):
     results = {
         # What the grade must be reported with travels in this block.
         "headline": {
-            "measure": "A (street sides), OSM level 1 (ADR-0004, provisional)",
+            "measure": "A (street sides), OSM level 1 (ADR-0004, provisional)"
+            + (", with the city's sides derived from its sidewalk lines" if derived else ""),
+            **(
+                {
+                    "city_sides": (
+                        "derived: the city publishes sidewalk lines but no per-street count, so a "
+                        "street's sides are those where at least half of the checks find a city "
+                        "sidewalk line. This is not like-for-like with a city that records a count "
+                        "(Minneapolis, 91.9%)."
+                    )
+                }
+                if derived
+                else {}
+            ),
             "side_rule": (
                 f"a side counts if at least {sides['min_side_share']:.0%} of its checks "
                 "find a sidewalk"
@@ -486,8 +571,9 @@ def analyse(area_config: dict, settings: dict, paths: dict):
             level: agreement_table(streets, rows, f"{level}_sides") for level in LEVELS
         },
         "excluded_segments": dropped,
-        "city_count_check": city_check,
-        "edge_match": edge_match,
+        **({"city_count_check": city_check} if city_check else {}),
+        **({"edge_match": edge_match} if edge_match else {}),
+        **({"gaps_not_built": gaps} if gaps else {}),
         "osm_ways_read": {
             "sidewalk": len(ways.sidewalks),
             "untagged_footway": len(ways.untagged_footways),
@@ -547,8 +633,15 @@ def main() -> int:
         "boundary": state["boundary"],
         "osm": state["osm_extract"],
         "streets": area_config["street_inventory"],
-        "edges": area_config["sidewalk_edges"],
     }
+    # Optional inputs, by the key each is given in the state config.
+    for name, key in (
+        ("edges", "sidewalk_edges"),
+        ("city_walks", "city_sidewalks"),
+        ("gaps", "sidewalk_gaps"),
+    ):
+        if key in area_config:
+            wanted[name] = area_config[key]
     recorded = manifest_checksums(MANIFEST_PATH)
     paths = verified_inputs(root, wanted, recorded)
 

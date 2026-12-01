@@ -16,4 +16,8 @@ before any data release.
   on the site.
 - **Walk Score** is proprietary: benchmark only, within its API terms. No scraping.
 
+- **City of Saint Paul sidewalks** are stated to be public domain, "as is". The publisher's disclaimer
+  must be included with any copy of the data or part of it. The Sidewalk Gaps and street centerline
+  layers state no license (`UNVERIFIED`); they are used for comparison only and are not republished.
+
 Each source's license and attribution is recorded in `data/manifest.yaml`.
