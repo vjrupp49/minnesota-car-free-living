@@ -112,8 +112,21 @@ class Projector:
 # --- measure A: street sides ---------------------------------------------------------------------
 
 
-def load_streets(path: Path, spec: dict, to_metres: Projector, area, tolerance: float):
-    """Split the city's street segments into those we score and a count of those left out."""
+def load_streets(
+    path: Path,
+    spec: dict,
+    to_metres: Projector,
+    area,
+    tolerance: float,
+    disabled_rules: frozenset = frozenset(),
+):
+    """Split the city's street segments into those we score and a count of those left out.
+
+    The route-type and status rules (interstate, ramp, alley, retired, ...) can be switched off by
+    name in `disabled_rules` (a sensitivity run only); a segment they would have left out is then
+    scored like any other. Every kept segment records in "rules" which of those rules match it, so
+    that a sensitivity run can put each rule back on without reading the files again.
+    """
     names = spec["fields"]
     count_field = names.get("sidewalk_count")  # absent when the city's sides are derived
     gap_field = names.get("partial_gap")
@@ -131,8 +144,16 @@ def load_streets(path: Path, spec: dict, to_metres: Projector, area, tolerance: 
         for reason, pattern in spec.get("excluded_name_patterns", {}).items()
     ]
 
-    def name_reason(name: str | None) -> str | None:
-        return next((reason for reason, rule in name_patterns if rule.search(name or "")), None)
+    def matching_rules(properties: dict) -> list[str]:
+        """Every rule that matches, in the order they are applied (type, status, name)."""
+        matched = []
+        if properties[names["street_type"]] in excluded_types:
+            matched.append(excluded_types[properties[names["street_type"]]])
+        if status_field and properties[status_field] in excluded_statuses:
+            matched.append(excluded_statuses[properties[status_field]])
+        name = properties.get(names["name"]) or ""
+        matched += [reason for reason, rule in name_patterns if rule.search(name)]
+        return matched
 
     nearby = area.buffer(tolerance)
     shapely.prepare(nearby)
@@ -153,12 +174,10 @@ def load_streets(path: Path, spec: dict, to_metres: Projector, area, tolerance: 
         parts = [to_metres.coords(part) for part in original]
         line = shapely.MultiLineString(parts)
         count = properties[count_field] if count_field else None
-        if properties[names["street_type"]] in excluded_types:
-            drop(excluded_types[properties[names["street_type"]]], line.length)
-        elif status_field and properties[status_field] in excluded_statuses:
-            drop(excluded_statuses[properties[status_field]], line.length)
-        elif reason := name_reason(properties.get(names["name"])):
-            drop(reason, line.length)
+        matched = matching_rules(properties)
+        active = [reason for reason in matched if reason not in disabled_rules]
+        if active:
+            drop(active[0], line.length)
         elif not nearby.contains(line.interpolate(0.5, normalized=True)):
             drop("outside the boundary", line.length)
         elif count_field and count is None:
@@ -171,6 +190,7 @@ def load_streets(path: Path, spec: dict, to_metres: Projector, area, tolerance: 
                 "street": properties.get(names["name"]),
                 "street_type": properties[names["street_type"]],
                 "owner": properties[names["owner"]] or "(blank)",
+                "rules": frozenset(matched),
             }
             if gap_field:
                 street["partial_gap"] = properties[gap_field] == spec["partial_gap_value"]
@@ -224,10 +244,11 @@ def tag_hits(points, units, streets: Segments, tags: list, max_distance, max_ang
     return hits, unknown
 
 
-def score_streets(
-    streets, points, units, owner, targets: dict, tagged: Segments, tags, settings, reach
-):
-    """Sides found for every segment, for each OSM level and for the city's own edge lines."""
+def find_hits(points, units, targets: dict, tagged: Segments, tags, settings, reach):
+    """The checks that find a sidewalk, per check and side, for each OSM level and the city's lines.
+
+    Returns (hits by name, per-check "sidewalk, side not stated" flag from street tags).
+    """
     hits = {name: side_hits(points, units, target, reach) for name, target in targets.items()}
     from_tags, unknown = tag_hits(
         points,
@@ -238,18 +259,31 @@ def score_streets(
         settings["tag_match"]["max_angle_deg"],
     )
     hits["l2"] = hits["l1"] | from_tags
-    min_share = settings["street_sides"]["min_side_share"]
+    return hits, unknown
 
-    starts = np.searchsorted(owner, np.arange(len(streets)), side="left")
-    ends = np.searchsorted(owner, np.arange(len(streets)), side="right")
+
+def count_rows(n_streets, owner, hits, unknown, min_share, city_min_share=None):
+    """Sides found for every segment from the checks, for each OSM level and the city's own lines.
+
+    `min_share` is the share of checks that must find a sidewalk for an OSM side to count.
+    `city_min_share` is the same for the city's sides derived from its lines; it is the same as
+    `min_share` unless a sensitivity run says otherwise.
+    """
+    city_share = min_share if city_min_share is None else city_min_share
+    starts = np.searchsorted(owner, np.arange(n_streets), side="left")
+    ends = np.searchsorted(owner, np.arange(n_streets), side="right")
     rows = []
     for start, end in zip(starts, ends, strict=True):
         row = {"checks": int(end - start)}
         for name, values in hits.items():
-            sides, left, right = count_sides(values[start:end], min_share)
-            if name == "city_walk":  # the city's own sides, derived from its sidewalk lines
-                row["city_sides"] = sides
+            if name in ("city_walk", "city_edge"):  # the city's own sides, derived from its lines
+                sides = count_sides(values[start:end], city_share)[0]
+                if name == "city_walk":
+                    row["city_sides"] = sides
+                else:
+                    row["city_edge_sides"] = sides
                 continue
+            sides, left, right = count_sides(values[start:end], min_share)
             if name == "l2" and sides == 0 and end > start:
                 # sidewalk=yes does not say which side, so it can establish one side only.
                 stated = unknown[start:end] | values[start:end].any(axis=1)
@@ -259,6 +293,15 @@ def score_streets(
                 row["l1_left"], row["l1_right"] = left, right
         rows.append(row)
     return rows
+
+
+def score_streets(
+    streets, points, units, owner, targets: dict, tagged: Segments, tags, settings, reach
+):
+    """Sides found for every segment, for each OSM level and for the city's own edge lines."""
+    hits, unknown = find_hits(points, units, targets, tagged, tags, settings, reach)
+    min_share = settings["street_sides"]["min_side_share"]
+    return count_rows(len(streets), owner, hits, unknown, min_share)
 
 
 def percent(part: float, whole: float) -> float | None:
@@ -394,7 +437,16 @@ def gap_check(gap_lines: list[np.ndarray], targets: dict, area, settings: dict) 
     return match_edges(gap_lines, ["gap"] * len(gap_lines), targets, area, settings["edge_match"])
 
 
-def analyse(area_config: dict, settings: dict, paths: dict):
+def read_lines(paths: dict, to_metres: Projector, name: str) -> list[np.ndarray]:
+    return [
+        to_metres.coords(part)
+        for feature in read_geojsonl(paths[name])
+        for part in line_parts(feature["geometry"])
+    ]
+
+
+def prepare(area_config: dict, settings: dict, paths: dict, disabled_rules=frozenset()) -> dict:
+    """Read every input and make the checks. Everything `analyse` needs before looking for sides."""
     to_metres = Projector(WGS84, area_config["projected_crs"])
     boundary_lonlat = read_boundary(paths["boundary"], area_config["boundary_match"])
     area = Projector(BOUNDARY_CRS, area_config["projected_crs"]).geometry(boundary_lonlat)
@@ -408,13 +460,6 @@ def analyse(area_config: dict, settings: dict, paths: dict):
     untagged = [to_metres.coords(c) for c in ways.untagged_footways]
     tagged = Segments([to_metres.coords(c) for c, _ in ways.tagged_streets])
     tags = [sides for _, sides in ways.tagged_streets]
-
-    def read_lines(name: str) -> list[np.ndarray]:
-        return [
-            to_metres.coords(part)
-            for feature in read_geojsonl(paths[name])
-            for part in line_parts(feature["geometry"])
-        ]
 
     derived = "city_walks" in paths  # no recorded count: derive the city's sides from its lines
     edge_lines, edge_kinds = [], []
@@ -432,6 +477,7 @@ def analyse(area_config: dict, settings: dict, paths: dict):
         to_metres,
         area,
         sides["boundary_tolerance_m"],
+        disabled_rules,
     )
     points, units, owner = sample_streets(streets, sides["sample_spacing_m"], sides["end_trim_m"])
 
@@ -439,7 +485,33 @@ def analyse(area_config: dict, settings: dict, paths: dict):
     if edge_lines:
         targets["city_edge"] = Segments(edge_lines)
     if derived:
-        targets["city_walk"] = Segments(read_lines("city_walks"))
+        targets["city_walk"] = Segments(read_lines(paths, to_metres, "city_walks"))
+    return {
+        "to_metres": to_metres,
+        "area": area,
+        "ways": ways,
+        "tagged": tagged,
+        "tags": tags,
+        "derived": derived,
+        "edge_lines": edge_lines,
+        "edge_kinds": edge_kinds,
+        "streets": streets,
+        "dropped": dropped,
+        "points": points,
+        "units": units,
+        "owner": owner,
+        "targets": targets,
+    }
+
+
+def analyse(area_config: dict, settings: dict, paths: dict):
+    inputs = prepare(area_config, settings, paths)
+    to_metres, area, ways = inputs["to_metres"], inputs["area"], inputs["ways"]
+    tagged, tags, derived = inputs["tagged"], inputs["tags"], inputs["derived"]
+    edge_lines, edge_kinds = inputs["edge_lines"], inputs["edge_kinds"]
+    streets, dropped, targets = inputs["streets"], inputs["dropped"], inputs["targets"]
+    points, units, owner = inputs["points"], inputs["units"], inputs["owner"]
+    sides = settings["street_sides"]
     by_reach = {
         reach: score_streets(streets, points, units, owner, targets, tagged, tags, settings, reach)
         for reach in sorted(set(sides["reach_sensitivity_m"]) | {sides["reach_m"]})
@@ -527,7 +599,7 @@ def analyse(area_config: dict, settings: dict, paths: dict):
                 "sidewalk lines nearby (city_walk; if the recorded layer is newer, this shows "
                 "gaps built since)"
             ),
-            **gap_check(read_lines("gaps"), targets, area, settings),
+            **gap_check(read_lines(paths, to_metres, "gaps"), targets, area, settings),
         }
 
     headline = overall["l1"]["coverage_pct"]
@@ -587,7 +659,7 @@ def analyse(area_config: dict, settings: dict, paths: dict):
 
 def segment_records(streets: list[dict], rows: list[dict]):
     for street, row in zip(streets, rows, strict=True):
-        properties = {k: v for k, v in street.items() if k not in ("parts", "lonlat")}
+        properties = {k: v for k, v in street.items() if k not in ("parts", "lonlat", "rules")}
         properties["length_m"] = round(properties["length_m"], 1)
         properties.update(row)
         lines = [part.tolist() for part in street["lonlat"]]
@@ -619,14 +691,10 @@ def write_outputs(
             writer.writerows(p for p, _ in records)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True)
-    parser.add_argument("--area", required=True, help="a block under sidewalk_layers")
-    args = parser.parse_args()
-
-    state = config.load_state(args.state)
-    area_config = state["sidewalk_layers"][args.area]
+def gather_inputs(state_code: str, area: str):
+    """Everything a run needs: configs, the data root, the manifest checksums and checked paths."""
+    state = config.load_state(state_code)
+    area_config = state["sidewalk_layers"][area]
     settings = config.load_yaml(config.CONFIG_DIR / "sidewalk_completeness.yaml")
     root = config.data_root()
     wanted = {
@@ -644,6 +712,16 @@ def main() -> int:
             wanted[name] = area_config[key]
     recorded = manifest_checksums(MANIFEST_PATH)
     paths = verified_inputs(root, wanted, recorded)
+    return area_config, settings, root, wanted, recorded, paths
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--state", required=True)
+    parser.add_argument("--area", required=True, help="a block under sidewalk_layers")
+    args = parser.parse_args()
+
+    area_config, settings, root, wanted, recorded, paths = gather_inputs(args.state, args.area)
 
     results, streets, rows = analyse(area_config, settings, paths)
     results = {

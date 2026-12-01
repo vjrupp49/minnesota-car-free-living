@@ -22,7 +22,7 @@ from pyproj import Transformer
 
 from pipeline import config
 from pipeline.ingest import fetch
-from pipeline.sidewalks import completeness, osm
+from pipeline.sidewalks import completeness, osm, sensitivity
 from pipeline.sidewalks.sides import Segments, count_sides, sample_line, side_hits
 
 CRS = "EPSG:32615"
@@ -420,7 +420,7 @@ AREA_DERIVED = {
 
 
 @pytest.fixture
-def derived_analysis(tmp_path):
+def derived_paths(tmp_path):
     paths = {
         "boundary": tmp_path / "places.zip",
         "osm": tmp_path / "tiny.osm",
@@ -449,8 +449,13 @@ def derived_analysis(tmp_path):
     # One gap beside street 4, where OSM has a sidewalk (y=608) and the city has no line,
     # and one beside street 1, where the city has a line (y=8) and OSM does too.
     write_geojsonl(paths["gaps"], [(line(608), {"Status": "Not Built"}), (line(8), {})])
+    return paths
+
+
+@pytest.fixture
+def derived_analysis(derived_paths):
     settings = config.load_yaml(config.CONFIG_DIR / "sidewalk_completeness.yaml")
-    return completeness.analyse(AREA_DERIVED, settings, paths)
+    return completeness.analyse(AREA_DERIVED, settings, derived_paths)
 
 
 def test_city_sides_are_derived_from_the_city_lines(derived_analysis):
@@ -509,3 +514,150 @@ def test_calibration_applies_the_derived_method_to_a_city_with_a_count(analysis)
         results["headline"]["coverage_pct"]
     )
     assert "city_sides" not in results["headline"]
+
+
+# --- sensitivity checks (they never change the headline) -----------------------------------------
+
+
+@pytest.fixture
+def sensitivity_run(derived_paths):
+    settings = config.load_yaml(config.CONFIG_DIR / "sidewalk_completeness.yaml")
+    return sensitivity.run(AREA_DERIVED, settings, derived_paths)
+
+
+def pick(run, **wanted):
+    (found,) = [x for x in run["cells"] if all(x[k] == v for k, v in wanted.items())]
+    return found
+
+
+def test_baseline_cell_equals_the_headline(derived_analysis, sensitivity_run):
+    results, _, _ = derived_analysis
+    baseline = pick(
+        sensitivity_run,
+        reach_m=25,
+        side_rule="50% of checks (headline rule)",
+        exclusions="all rules on (baseline)",
+    )
+    assert baseline["coverage_pct"] == results["headline"]["coverage_pct"]
+    assert baseline["segments"] == 4
+    assert baseline["grade"] == results["headline"]["grade"]
+
+
+def test_every_cell_at_every_reach_matches_the_plain_analysis(derived_paths, sensitivity_run):
+    settings = config.load_yaml(config.CONFIG_DIR / "sidewalk_completeness.yaml")
+    for reach in (20, 30):
+        settings["street_sides"]["reach_m"] = reach
+        results, _, _ = completeness.analyse(AREA_DERIVED, settings, derived_paths)
+        cell = pick(
+            sensitivity_run,
+            reach_m=reach,
+            side_rule="50% of checks (headline rule)",
+            exclusions="all rules on (baseline)",
+        )
+        assert cell["coverage_pct"] == results["headline"]["coverage_pct"]
+
+
+def test_switching_every_rule_off_equals_the_analysis_with_those_rules_removed(
+    derived_paths, sensitivity_run
+):
+    # Four made-up streets that a rule leaves out (retired, ramp, alley, interstate) join the four.
+    off = pick(
+        sensitivity_run,
+        reach_m=25,
+        side_rule="50% of checks (headline rule)",
+        exclusions="all rules off",
+    )
+    assert off["segments"] == 8
+    # The extra streets have no sidewalk lines, so they add no city side-km.
+    baseline = pick(
+        sensitivity_run,
+        reach_m=25,
+        side_rule="50% of checks (headline rule)",
+        exclusions="all rules on (baseline)",
+    )
+    assert off["city_side_km"] == pytest.approx(baseline["city_side_km"])
+    assert off["street_km"] > baseline["street_km"]
+    for rule in sensitivity_run["rules"]:
+        alone = pick(
+            sensitivity_run,
+            reach_m=25,
+            side_rule="50% of checks (headline rule)",
+            exclusions=f"{rule} rule off",
+        )
+        assert alone["segments"] == 5
+
+
+def test_outside_the_boundary_is_never_varied(sensitivity_run):
+    assert "outside the boundary" not in sensitivity_run["rules"]
+    assert (
+        sensitivity_run["excluded_for_structural_reasons"]["outside the boundary"]["segments"] == 1
+    )
+
+
+def test_rule_effects_count_what_each_rule_leaves_out(sensitivity_run):
+    effects = sensitivity_run["rule_effects_inside_boundary"]
+    assert set(effects) == {"interstate", "retired or out of service", "ramp", "alley"}
+    for rule in effects:
+        assert effects[rule]["only_this_rule"]["segments"] == 1
+
+
+def test_a_stricter_side_rule_cannot_raise_the_figure(sensitivity_run):
+    for exclusions in ("all rules on (baseline)", "all rules off"):
+        coverage = [
+            pick(sensitivity_run, reach_m=25, side_rule=rule, exclusions=exclusions)["coverage_pct"]
+            for rule, _, _ in sensitivity.SIDE_RULES
+        ]
+        assert coverage[1] <= coverage[0] + 1e-9
+        assert coverage[2] <= coverage[0] + 1e-9
+
+
+def test_ninety_percent_reading_is_a_labelled_variant_of_the_derived_city(sensitivity_run):
+    both = pick(
+        sensitivity_run,
+        reach_m=25,
+        side_rule="90% of checks, OSM and derived city sides",
+        exclusions="all rules on (baseline)",
+    )
+    assert both["city_sides"] == "city sides derived at 90% of checks"
+    osm_only = pick(
+        sensitivity_run,
+        reach_m=25,
+        side_rule="90% of checks, OSM sides only",
+        exclusions="all rules on (baseline)",
+    )
+    assert osm_only["city_sides"] == "city sides derived at 50% of checks"
+
+
+def test_range_reports_the_grades_and_any_cell_reaching_a(sensitivity_run):
+    span = sensitivity_run["range"]
+    assert span["all_cells"]["cells"] == len(sensitivity_run["cells"]) == 3 * 3 * 6
+    assert (
+        span["all_cells"]["lowest"]["coverage_pct"] <= span["all_cells"]["highest"]["coverage_pct"]
+    )
+    assert span["cells_reaching_grade_a"] == []
+
+
+def test_sensitivity_with_a_recorded_count_labels_the_calibration(tmp_path, analysis):
+    # A city with a recorded count: the 90% readings keep the recorded count, and the
+    # "city sides derived" reading is the calibration from its edge lines.
+    paths = {
+        "boundary": tmp_path / "places.zip",
+        "osm": tmp_path / "tiny.osm",
+        "streets": tmp_path / "streets.geojsonl",
+        "edges": tmp_path / "edges.geojsonl",
+    }
+    write_boundary(paths["boundary"])
+    write_osm(paths["osm"])
+    write_geojsonl(
+        paths["streets"],
+        [(line(0), street(1, 2)), (line(200), street(2, 2)), (line(400), street(3, 1))],
+    )
+    write_geojsonl(
+        paths["edges"], [(line(y), {"TYPE": "WALK"}) for y in (7, 9, -7, -9, 207, 209, 191, 193)]
+    )
+    settings = config.load_yaml(config.CONFIG_DIR / "sidewalk_completeness.yaml")
+    run = sensitivity.run(AREA, settings, paths)
+    notes = {x["side_rule"]: x["city_sides"] for x in run["cells"]}
+    assert notes["90% of checks, OSM sides only"] == "city sides as recorded"
+    assert "calibration" in notes["90% of checks, OSM and derived city sides"]
+    assert run["city_sides"] == "recorded count"

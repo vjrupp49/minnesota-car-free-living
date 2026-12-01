@@ -25,6 +25,15 @@ Changes a reader of this repository would notice.
   untagged footways (no grade). The Sidewalks layer is public domain with a disclaimer that travels
   with copies; the Gaps and street layers state no license (`UNVERIFIED`). Memo:
   `docs/research/2026-12-01-st-paul-sidewalk-completeness.md`.
+- 2026-12-01: Sensitivity checks for the St. Paul figure (WP0.3 follow-up): `pipeline.sidewalks.sensitivity`
+  repeats the headline with the 90%-of-checks side rule (the one-off Minneapolis check, now
+  reproducible: 89.7%) and with each route or status exclusion rule switched off, at three reach
+  distances, for both cities. St. Paul, still proposed and not accepted: grade B at the approved 25 m
+  reach in all 18 variants (86.1% to 90.0%). Across all 54 variants, including the 20 and 30 m
+  reach, it ranges from 86.1% to 90.5% and six variants reach A (the 90% rule applied to OSM and
+  derived city sides together, at 20 m). With the 90% rule on OSM sides only, Minneapolis is 89.7%
+  and St. Paul 86.5%. Headlines and settings are unchanged (91.9% A, 89.4% B). Memo:
+  `docs/research/2026-12-01-st-paul-sensitivity-checks.md`. Totals only; no segment results.
 
 ### Changed
 - 2026-11-29: Accepted that result for WP0.3.
